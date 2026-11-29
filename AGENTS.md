@@ -50,6 +50,7 @@ A Guarded command changes what runs on n8n, or reaches an instance other than pr
 | `npx lift reset -t prod --json --yes` (any `lift reset` without `--dry-run`) | Archives, or with `--delete` deletes, every workflow deployed on the target |
 | `lift deploy` without an explicit `-t prod`: no target, another target, or `--all` | Writes drafts to an instance other than prod |
 | `npm run n8n` with a method other than `GET` | Writes to n8n |
+| `npx lift api` with a method other than `GET` | Writes to n8n |
 
 In Claude Code, the hook asks the user to approve each Guarded command once more, even after their yes in the chat: that prompt is theirs to answer. Without `--yes`, `publish`, `clean` and `reset` ask a question in a terminal, which an agent cannot answer: always pass `--yes` once the user has agreed.
 
