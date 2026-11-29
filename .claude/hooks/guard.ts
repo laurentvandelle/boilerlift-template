@@ -154,8 +154,10 @@ function checkLift(args: string[]): SegmentCheck {
   if (args.includes('-h') || args.includes('--help')) {
     return undefined;
   }
-  const { command, targets, all } = readLiftArgs(args);
+  const { command, operands, targets, all } = readLiftArgs(args);
   switch (command) {
+  case 'api':
+    return checkApiMethod(`lift api ${operands[0] ?? ''}`, operands[0]);
   case 'publish':
     return { decision: 'ask', reason: 'lift publish is a Guarded command: it makes drafts the published version. Run it only after the user says yes in the chat.' };
   case 'clean':
@@ -175,9 +177,10 @@ function checkLift(args: string[]): SegmentCheck {
   }
 }
 
-/** The command name and the target options, before or after it. */
-function readLiftArgs(args: string[]): { command: string | undefined; targets: string[]; all: boolean } {
+/** The command name, the words after it that are not options, and the target options, before or after it. */
+function readLiftArgs(args: string[]): { command: string | undefined; operands: string[]; targets: string[]; all: boolean } {
   let command: string | undefined;
+  const operands: string[] = [];
   const targets: string[] = [];
   let all = false;
   for (let index = 0; index < args.length; index++) {
@@ -191,18 +194,26 @@ function readLiftArgs(args: string[]): { command: string | undefined; targets: s
       targets.push(word.slice(2).replace(/^=/, ''));
     } else if (word === '--all') {
       all = true;
-    } else if (command === undefined && !word.startsWith('-')) {
-      command = word;
+    } else if (!word.startsWith('-')) {
+      if (command === undefined) {
+        command = word;
+      } else {
+        operands.push(word);
+      }
     }
   }
-  return { command, targets, all };
+  return { command, operands, targets, all };
 }
 
 function checkN8n(args: string[]): SegmentCheck {
-  const method = args[0]?.toUpperCase();
-  return method === 'GET'
+  return checkApiMethod(`npm run n8n ${args[0] ?? ''}`, args[0]);
+}
+
+/** A call to the n8n public API (`npm run n8n`, `lift api`): free for GET, Guarded for any other method, or none. */
+function checkApiMethod(call: string, method: string | undefined): SegmentCheck {
+  return method?.toUpperCase() === 'GET'
     ? undefined
-    : { decision: 'ask', reason: `npm run n8n ${args[0] ?? ''} is a Guarded command: only GET leaves n8n unchanged. Run it only after the user says yes in the chat.` };
+    : { decision: 'ask', reason: `${call} is a Guarded command: only GET leaves n8n unchanged. Run it only after the user says yes in the chat.` };
 }
 
 /** `.env`, `.env.local`, `config/.env.prod`, `.env*`… but not `.env.example`. */

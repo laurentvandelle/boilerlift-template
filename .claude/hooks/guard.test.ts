@@ -125,6 +125,54 @@ describe('guard on npm run n8n', () => {
   });
 });
 
+describe('guard on lift api', () => {
+  test('should let a GET run whatever the case, the form or the place of the target', () => {
+    const inputs = [
+      'npx lift api GET /workflows --json',
+      'lift api get /executions?limit=5 -t prod',
+      'npx --yes boilerlift api Get /workflows',
+      'npm exec -- lift api GET /workflows',
+      'npx lift -t prod api GET /workflows',
+      'lift --target prod api GET /workflows',
+    ];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+  });
+
+  test('should ask when the method writes to n8n', () => {
+    const inputs = [
+      'npx lift api POST /workflows \'{"name":"x"}\' --json',
+      'lift api put /workflows/1 - -t prod',
+      'boilerlift api PATCH /workflows/1 \'{}\'',
+      'npm exec -- lift api delete /workflows/1',
+      'npx lift -t prod api DELETE /workflows/1',
+      'npx lift --target=prod api POST /workflows/1/activate',
+    ];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(['ask', 'ask', 'ask', 'ask', 'ask', 'ask']);
+  });
+
+  test('should ask when the method is missing or unknown', () => {
+    const inputs = ['npx lift api', 'npx lift api -t prod', 'lift api FETCH /workflows', 'lift api /workflows'];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(['ask', 'ask', 'ask', 'ask']);
+  });
+
+  test('should let the help of lift api run', () => {
+    const input = bash('npx lift api --help');
+
+    const result = decision(input);
+
+    expect(result).toBeUndefined();
+  });
+});
+
 describe('guard on .env files', () => {
   test('should deny a command that prints a .env file', () => {
     const inputs = ['cat .env', 'grep KEY .env.local', 'head -n 3 ./config/.env', 'tail .env.production', 'sed -n 1p .env', 'awk 1 < .env', 'less ".env"', 'cat .env*'];
