@@ -42,7 +42,11 @@ One workflow kept in the project, as a `<name>.workflow.ts` or `<name>.json` fil
 The name of a workflow file without its extension. It identifies the workflow across deploys, whatever its title in n8n.
 
 **Lock file**:
-`boilerlift.lock.json`, the link between each stable name and its n8n id.
+`boilerlift.lock.json`, the link between each stable name and its n8n id. It is committed with the project: without it, a clone would create copies of the workflows.
+
+**Migration**:
+Bringing workflows the person chooses from an instance into a new project, as workflow files with lock entries that link them to their existing n8n workflows.
+_Avoid_: import, adoption.
 
 **Draft**:
 The version of a workflow that `lift deploy` delivers. It is not live until it is published.

@@ -12,10 +12,17 @@
 - A workflow imports it through `#code/<name>` and inlines its source: `` jsCode: `${fn.toString()}\n\nreturn fn($input.all());` ``.
 - Only erasable TypeScript: no `enum`, no `namespace`. Node strips the types when `lift` loads the workflow, and `fn.toString()` returns what is left.
 
+## Migrated Code nodes
+
+A workflow brought in by a Migration may keep the JavaScript of its Code nodes inline in `jsCode`, as it came from n8n.
+
+- When you change such a Code node (for example with `BOILERLIFT:ship`), move its JavaScript to `code/<name>.ts`, with its test, in the same change.
+- Never rewrite an unchanged migrated Code node just to match this shape.
+
 ## Tests
 
 `code/<name>.test.ts` next to the function, run by `npm test` (Vitest). Import the function through `#code/<name>`. Read `docs/testing.md` first.
 
 ## Example
 
-`code/hello.ts`, tested by `code/hello.test.ts`, used by `workflows/hello.workflow.ts`.
+`code/hello.ts`, tested by `code/hello.test.ts`, used by `workflows/hello.workflow.ts`: the example of a new project. A Migration deletes these files, so they may be gone: the rules above stand without them.
