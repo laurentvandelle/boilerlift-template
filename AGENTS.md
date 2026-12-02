@@ -35,7 +35,7 @@ Run every `lift` command with `--json`: the result is one JSON object on stdout.
 | `npx lift creds sync -t prod --json` | Writes the credentials of the instance to `credentials/prod.ts`, and reports the ones the workflows miss |
 | `npx lift clean -t prod --dry-run --json` | Lists the workflows removed from the project that clean would archive; changes nothing |
 | `npx lift reset -t prod --dry-run --json` | Lists every workflow deployed on the target that reset would archive; changes nothing |
-| `npx lift api <METHOD> <path> [body] -t prod` | One call to the n8n public API of the target (`/api/v1<path>`), for what no other command does. Prints n8n's answer body, never the key; it takes no `--json`. The body is JSON, as the third argument or `-` to read it from stdin. Example: `npx lift api GET '/executions?limit=5' -t prod` |
+| `npx lift api <METHOD> <path> [body] -t prod` | One call to the n8n public API of the target (`/api/v1<path>`), for what no other command does. Prints n8n's answer body, never the key; it takes no `--json`. The body is JSON, as the third argument or `-` to read it from stdin. Examples: `npx lift api GET '/executions?limit=5' -t prod`; the latest execution of one workflow, `npx lift api GET '/executions?workflowId=<id>&limit=1' -t prod` (add `&includeData=true` for its error and items) |
 | `npx lift help [command]` | Prints the help of Boilerlift, or of one command, with its options and exit codes |
 
 ## Guarded commands
@@ -81,6 +81,8 @@ To create or change a workflow, follow [`BOILERLIFT:ship`](.claude/skills/BOILER
 - [`BOILERLIFT:interviewing`](.claude/skills/BOILERLIFT:interviewing/SKILL.md): an interview on any topic, in rounds of multiple-choice questions, until shared understanding.
 - [`BOILERLIFT:plan`](.claude/skills/BOILERLIFT:plan/SKILL.md): the diagram of the nodes and the short summary of a workflow, in the chat.
 - [`BOILERLIFT:qa`](.claude/skills/BOILERLIFT:qa/SKILL.md): the QA scenarios to run in n8n on the deployed draft.
+
+To fix a Failed workflow, follow [`BOILERLIFT:debug`](.claude/skills/BOILERLIFT:debug/SKILL.md) (`/BOILERLIFT:debug [link]` in Claude Code, or when the user says a workflow failed): it finds the managed workflows whose latest execution on prod ended in error, or reads the linked workflow or execution, diagnoses the failure, and once the user agrees with the change follows `BOILERLIFT:ship` up to a draft on prod and its QA.
 
 An agent that does not load `.claude/skills` reads these files directly.
 

@@ -1,6 +1,6 @@
 ---
 name: "BOILERLIFT:ship"
-description: "Takes one n8n workflow request from idea to a draft on the prod target, in this session: interviews the user on the trigger, the inputs, the services and credentials and the expected result, shows a mermaid diagram of the nodes and a short summary, and once the user confirms Shared understanding writes the defineWorkflow file and its Code node functions, runs npm run verify and lift deploy -t prod --dry-run until both pass, deploys the draft on prod, and gives the QA scenarios to run in n8n. Publishes only on a separate yes. Use when the user invokes /BOILERLIFT:ship <what the workflow should do>, or asks to create, build or change an n8n workflow in this project."
+description: "Takes one n8n workflow request from idea to a draft on the prod target, in this session: interviews the user on the trigger, the inputs, the services and credentials and the expected result, shows a mermaid diagram of the nodes and a short summary, and once the user confirms Shared understanding writes the defineWorkflow file and its Code node functions, runs npm run verify and lift deploy -t prod --dry-run until both pass, deploys the draft on prod, and gives the QA scenarios to run in n8n. Publishes only on a separate yes. Use when the user invokes /BOILERLIFT:ship <what the workflow should do>, or asks to create, build or change an n8n workflow in this project. To fix a workflow whose execution failed on prod, use /BOILERLIFT:debug instead."
 disable-model-invocation: true
 ---
 
