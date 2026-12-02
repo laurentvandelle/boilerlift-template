@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["boilerlift.config.ts", "workflows/**/*.ts", "code/**/*.ts", "credentials/*.ts", ".claude/hooks/**/*.ts"]
+  "include": ["eslint.config.mts", "boilerlift.config.ts", "workflows/**/*.ts", "code/**/*.ts", "credentials/*.ts", ".claude/hooks/**/*.ts"]
 }
