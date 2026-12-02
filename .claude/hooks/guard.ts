@@ -83,14 +83,7 @@ function checkSegment(words: string[]): SegmentCheck {
     return { decision: 'deny', reason: 'A .env file holds secrets: never print it. Read .env.example for the variable names.' };
   }
   const lift = liftArgs(name, rest);
-  if (lift) {
-    return checkLift(lift);
-  }
-  const n8n = n8nArgs(name, rest);
-  if (n8n) {
-    return checkN8n(n8n);
-  }
-  return undefined;
+  return lift && checkLift(lift);
 }
 
 /** The words of the command once the variables set before it (`A=1 cmd`), the wrappers and the path are dropped. */
@@ -129,12 +122,6 @@ function liftArgs(name: string, args: string[]): string[] | undefined {
   return mapped ? [...mapped, ...script.args] : undefined;
 }
 
-/** The arguments given to `npm run n8n`, or `undefined`. */
-function n8nArgs(name: string, args: string[]): string[] | undefined {
-  const script = npmScript(name, args);
-  return script?.name === 'n8n' ? script.args : undefined;
-}
-
 /** `npm run <name> -- <args>` (or `npm run-script`, `pnpm run`, `yarn`), or `undefined`. */
 function npmScript(name: string, args: string[]): { name: string; args: string[] } | undefined {
   const runs = (name === 'npm' || name === 'pnpm' || name === 'yarn' || name === 'bun') && (args[0] === 'run' || args[0] === 'run-script');
@@ -157,7 +144,7 @@ function checkLift(args: string[]): SegmentCheck {
   const { command, operands, targets, all } = readLiftArgs(args);
   switch (command) {
   case 'api':
-    return checkApiMethod(`lift api ${operands[0] ?? ''}`, operands[0]);
+    return checkApi(operands[0], targets, all);
   case 'publish':
     return { decision: 'ask', reason: 'lift publish is a Guarded command: it makes drafts the published version. Run it only after the user says yes in the chat.' };
   case 'clean':
@@ -205,15 +192,17 @@ function readLiftArgs(args: string[]): { command: string | undefined; operands: 
   return { command, operands, targets, all };
 }
 
-function checkN8n(args: string[]): SegmentCheck {
-  return checkApiMethod(`npm run n8n ${args[0] ?? ''}`, args[0]);
-}
-
-/** A call to the n8n public API (`npm run n8n`, `lift api`): free for GET, Guarded for any other method, or none. */
-function checkApiMethod(call: string, method: string | undefined): SegmentCheck {
-  return method?.toUpperCase() === 'GET'
+/**
+ * A call to the n8n public API (`lift api`): Guarded for any method other than GET, on any target. A GET is free with
+ * no target (lift then runs on the only one) or with only prod, and Guarded with another target or `--all`.
+ */
+function checkApi(method: string | undefined, targets: string[], all: boolean): SegmentCheck {
+  if (method?.toUpperCase() !== 'GET') {
+    return { decision: 'ask', reason: `lift api ${method ?? ''} is a Guarded command: only GET leaves n8n unchanged. Run it only after the user says yes in the chat.` };
+  }
+  return !all && targets.every((target) => target === 'prod')
     ? undefined
-    : { decision: 'ask', reason: `${call} is a Guarded command: only GET leaves n8n unchanged. Run it only after the user says yes in the chat.` };
+    : { decision: 'ask', reason: 'lift api without -t prod is a Guarded command: it may call another n8n instance. Pass -t prod, or run it only after the user says yes in the chat.' };
 }
 
 /** `.env`, `.env.local`, `config/.env.prod`, `.env*`… but not `.env.example`. */

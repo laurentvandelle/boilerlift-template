@@ -13,7 +13,7 @@ Rules that hold for the whole run:
 - **Read `AGENTS.md` first.** It holds the commands, the Guarded commands, the exit codes, and the routing to `workflows/AGENTS.md` and `code/AGENTS.md`. This skill does not repeat them.
 - **Shared understanding is the only go-ahead for the work.** Nothing is written before the user confirms it. It covers writing the workflow and code files, `npm run verify`, `npx lift deploy -t prod --dry-run --json` and the draft `npx lift deploy -t prod --json`. It covers no Guarded command.
 - **Always pass `-t prod`.** Every `lift deploy` of this skill names the target: a deploy without `-t prod` is a Guarded command.
-- **A Guarded command needs a yes in the chat first.** `lift publish`, a real `lift clean` or `lift reset`, a deploy that is not `-t prod`, and an `npm run n8n` or `lift api` write: ask the user in the chat, and run it only once they say yes. Claude Code then asks them once more, from the hook in `.claude/hooks/`: that prompt is theirs to approve.
+- **A Guarded command needs a yes in the chat first.** `lift publish`, a real `lift clean` or `lift reset`, a deploy that is not `-t prod`, and a `lift api` write or a `lift api` call that is not on prod: ask the user in the chat, and run it only once they say yes. Claude Code then asks them once more, from the hook in `.claude/hooks/`: that prompt is theirs to approve.
 - **No secret, ever.** Never show an API key, a token or a password in the chat, never write one in a file, never read `.env`, and never ask the user to paste a secret. A node reaches a service through an n8n credential, named with `credential('<key>')` (see `npx lift help creds sync`).
 - **Verify and dry-run pass before any deploy.** Never run `lift deploy` without `--dry-run` while either fails.
 - **The diagram and the summary stay in the chat.** Write no plan, spec or notes file for them.
@@ -56,7 +56,7 @@ Follow `workflows/AGENTS.md` and `code/AGENTS.md`.
 
 - One `workflows/<name>.workflow.ts` per workflow, a `defineWorkflow({...})` default export. A changed workflow keeps its file name: the name is its identity on n8n.
 - The JavaScript of each Code node is a function in `code/<name>.ts`, with its test in `code/<name>.test.ts`. Write the test from the summary's **Edge cases & rules**, one test per rule.
-- A node whose parameters you do not know for sure: do not guess them. Copy them from a workflow already in `workflows/`, read them from n8n with `npm run n8n -- GET /workflows/<id>` (a read, so free), or ask the user to build that one node in the n8n editor and paste its export (⋯ → Download), then carry on.
+- A node whose parameters you do not know for sure: do not guess them. Copy them from a workflow already in `workflows/`, read them from n8n with `npx lift api GET /workflows/<id> -t prod` (a read, so free), or ask the user to build that one node in the n8n editor and paste its export (⋯ → Download), then carry on.
 
 ## 5. Check
 
