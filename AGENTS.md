@@ -12,7 +12,6 @@ This project holds n8n workflows as typed files and delivers them to n8n instanc
 - `code/`: the JavaScript of Code nodes, one tested function per file. A workflow imports it through `#code/<name>`.
 - `workflows/`: one workflow per file, `<name>.workflow.ts` (a `defineWorkflow({...})` default export) or `<name>.json` (an n8n export). The file name is the workflow's stable name: 1 to 64 lowercase letters, digits or dashes.
 - `boilerlift.lock.json`: written by `lift deploy`, it links each stable name to its n8n id. It is committed with the project: without it, a clone would create copies of the workflows. Never edit it by hand, with one exception: a Migration (step 10 of the [Get-started guide](https://github.com/laurentvandelle/boilerlift/blob/main/docs/get-started.md)) adds the entries of the existing n8n workflows it brings in, `"<name>": { "n8nId": "<id>" }`, under the instance of the target.
-- `scripts/n8n.ts`: `npm run n8n`, one call to the n8n public API (see Commands).
 - `.claude/`: the skills (see Skills), and the Claude Code hook in `.claude/hooks/`, wired by `.claude/settings.json`, that enforces the Guarded commands and the `.env` rule below.
 - No secret is ever shown or written. Never show an API key, a token or a password in the chat, never write one in a file, and never read or print `.env`: it holds the URL and the API key and is never committed. Commands use it through `.env`. `.env.example` lists the variables, with empty values: read it for their names.
 
@@ -20,11 +19,10 @@ This project holds n8n workflows as typed files and delivers them to n8n instanc
 
 | Command | What it does |
 | --- | --- |
-| `npm run verify` | Lint (imports and boundaries), type-check, then the tests of `code/`, `scripts/` and `.claude/hooks/` |
+| `npm run verify` | Lint (imports and boundaries), type-check, then the tests of `code/` and `.claude/hooks/` |
 | `npm run lint` | ESLint only |
 | `npm run typecheck` | `tsc --noEmit` only |
 | `npm test` | Vitest only |
-| `npm run n8n -- <METHOD> <path> [body]` | One call to the n8n public API of the prod target: `N8N_URL` + `/api/v1<path>`, with the key of `N8N_API_KEY` from `.env`. Prints the response body, never the key; exits 1 when n8n answers an error. The body is JSON, as the third argument or `-` to read it from stdin. Example: `npm run n8n -- GET /executions?limit=5` |
 
 Run every `lift` command with `--json`: the result is one JSON object on stdout. Read its `exitCode` first, then the rest. Name the target with `-t prod` (or `--target prod`).
 
@@ -37,6 +35,7 @@ Run every `lift` command with `--json`: the result is one JSON object on stdout.
 | `npx lift creds sync -t prod --json` | Writes the credentials of the instance to `credentials/prod.ts`, and reports the ones the workflows miss |
 | `npx lift clean -t prod --dry-run --json` | Lists the workflows removed from the project that clean would archive; changes nothing |
 | `npx lift reset -t prod --dry-run --json` | Lists every workflow deployed on the target that reset would archive; changes nothing |
+| `npx lift api <METHOD> <path> [body] -t prod` | One call to the n8n public API of the target (`/api/v1<path>`), for what no other command does. Prints n8n's answer body, never the key; it takes no `--json`. The body is JSON, as the third argument or `-` to read it from stdin. Example: `npx lift api GET '/executions?limit=5' -t prod` |
 | `npx lift help [command]` | Prints the help of Boilerlift, or of one command, with its options and exit codes |
 
 ## Guarded commands
@@ -49,8 +48,8 @@ A Guarded command changes what runs on n8n, or reaches an instance other than pr
 | `npx lift clean -t prod --json --yes` (any `lift clean` without `--dry-run`) | Archives, or with `--delete` deletes, the workflows removed from the project |
 | `npx lift reset -t prod --json --yes` (any `lift reset` without `--dry-run`) | Archives, or with `--delete` deletes, every workflow deployed on the target |
 | `lift deploy` without an explicit `-t prod`: no target, another target, or `--all` | Writes drafts to an instance other than prod |
-| `npm run n8n` with a method other than `GET` | Writes to n8n |
 | `npx lift api` with a method other than `GET` | Writes to n8n |
+| `npx lift api GET` with a target other than prod, or `--all` | Calls an instance other than prod |
 
 In Claude Code, the hook asks the user to approve each Guarded command once more, even after their yes in the chat: that prompt is theirs to answer. Without `--yes`, `publish`, `clean` and `reset` ask a question in a terminal, which an agent cannot answer: always pass `--yes` once the user has agreed.
 

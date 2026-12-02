@@ -107,24 +107,6 @@ describe('guard on lift', () => {
   });
 });
 
-describe('guard on npm run n8n', () => {
-  test('should let a GET run', () => {
-    const input = bash('npm run n8n -- GET /workflows');
-
-    const result = decision(input);
-
-    expect(result).toBeUndefined();
-  });
-
-  test('should ask when the method writes to n8n', () => {
-    const inputs = ['npm run n8n -- POST /workflows \'{"name":"x"}\'', 'npm run n8n -- delete /workflows/1', 'npm run n8n'];
-
-    const results = inputs.map((command) => decision(bash(command)));
-
-    expect(results).toEqual(['ask', 'ask', 'ask']);
-  });
-});
-
 describe('guard on lift api', () => {
   test('should let a GET run whatever the case, the form or the place of the target', () => {
     const inputs = [
@@ -162,6 +144,61 @@ describe('guard on lift api', () => {
     const results = inputs.map((command) => decision(bash(command)));
 
     expect(results).toEqual(['ask', 'ask', 'ask', 'ask']);
+  });
+
+  test('should let a GET run without asking when it targets prod', () => {
+    const input = bash('lift api GET /workflows -t prod');
+
+    const result = guard(input);
+
+    expect(result).toBeUndefined();
+  });
+
+  test('should ask when a GET names another target or every target', () => {
+    const inputs = [
+      'lift api GET /workflows -t other',
+      'lift api GET /workflows --all',
+      'lift api GET /workflows -t prod -t dev',
+      'npx lift api GET /workflows -t other',
+      'npm exec -- lift api GET /workflows --all',
+      'boilerlift api GET /workflows --target=other',
+      'npx lift ping -t prod --json && lift api GET /workflows -t other',
+    ];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(['ask', 'ask', 'ask', 'ask', 'ask', 'ask', 'ask']);
+  });
+
+  test('should ask when a DELETE runs, whatever the form', () => {
+    const inputs = [
+      'lift api DELETE /workflows/x',
+      'lift api DELETE /workflows/x -t prod',
+      'npx lift api DELETE /workflows/x',
+      'npm exec -- lift api DELETE /workflows/x',
+      'boilerlift api DELETE /workflows/x',
+      'npx lift status -t prod --json; lift api DELETE /workflows/x',
+    ];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(['ask', 'ask', 'ask', 'ask', 'ask', 'ask']);
+  });
+
+  test('should give the target reason when a GET names another target', () => {
+    const input = bash('lift api GET /workflows -t other');
+
+    const result = guard(input)?.hookSpecificOutput.permissionDecisionReason;
+
+    expect(result).toBe('lift api without -t prod is a Guarded command: it may call another n8n instance. Pass -t prod, or run it only after the user says yes in the chat.');
+  });
+
+  test('should give the write reason when a write names another target', () => {
+    const input = bash('lift api DELETE /workflows/x -t other');
+
+    const result = guard(input)?.hookSpecificOutput.permissionDecisionReason;
+
+    expect(result).toBe('lift api DELETE is a Guarded command: only GET leaves n8n unchanged. Run it only after the user says yes in the chat.');
   });
 
   test('should let the help of lift api run', () => {
