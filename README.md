@@ -57,5 +57,5 @@ With an AI agent: ask Claude Code for `/BOILERLIFT:ship <what the workflow shoul
 | `workflows/` | One workflow per `.workflow.ts` or `.json` file. The file name is its stable name |
 | `code/` | The JavaScript of Code nodes, one tested function per file |
 | `.env.example` | The variables to copy into `.env`. Never commit `.env` |
-| `.claude/skills/` | The `BOILERLIFT:` skills: an AI agent takes a workflow request from interview to a draft on n8n |
+| `.claude/skills/` | The `BOILERLIFT:` skills: an AI agent takes a workflow request from interview to a draft on n8n, or a failed workflow from its failed execution to a fixed draft |
 | `AGENTS.md` | Instructions for AI agents working in this project (`CLAUDE.md` and `.github/copilot-instructions.md` point to it) |

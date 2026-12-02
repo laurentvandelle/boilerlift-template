@@ -57,6 +57,10 @@ Make the deployed drafts live on n8n.
 **Clean**:
 Archive on n8n the workflows removed from the project.
 
+**Failed workflow**:
+A managed workflow whose latest execution on the prod target ended in error, whatever its mode (manual, trigger, webhook…). A workflow with no execution is not failed.
+_Avoid_: broken workflow, erroring workflow.
+
 **Guarded command**:
 A command the agent runs only after the user's yes in the chat: `lift publish`, a real `lift clean` or `lift reset` (without `--dry-run`), a `lift deploy` that isn't `-t prod`, an n8n API write (`lift api` with a method other than `GET`), or a `lift api` call that names a target other than prod. In Claude Code, the hook of `.claude/hooks/` asks the user to approve it once more.
 _Avoid_: dangerous command, protected action.
