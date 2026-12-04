@@ -1,7 +1,8 @@
 // A first workflow: a manual trigger, then a Code node. Its stable name is the file name: `hello`.
-// Replace it with an export from the n8n editor (⋯ → Download), pasted into defineWorkflow, each Code node rebuilt with code().
+// Replace it with an export from the n8n editor (⋯ → Download), pasted into defineWorkflow, each Code node rebuilt with code() and its connections with chain()/connect().
 import { defineWorkflow } from 'boilerlift';
 import { code } from '#common/code';
+import { chain } from '#common/connections';
 import { at } from '#common/position';
 import { sayHello } from './hello.code.ts';
 
@@ -26,10 +27,6 @@ export default defineWorkflow({
       position: at(1, 0),
     },
   ],
-  connections: {
-    'When clicking ‘Execute workflow’': {
-      main: [[{ node: 'Say hello', type: 'main', index: 0 }]],
-    },
-  },
+  connections: chain('When clicking ‘Execute workflow’', 'Say hello'),
   settings: { executionOrder: 'v1' },
 });
