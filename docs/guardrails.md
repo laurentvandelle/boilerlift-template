@@ -22,6 +22,12 @@ Making a repository agent-ready records the `verify` script that already exists.
 
 When no `verify` script exists, the instruction file does not invent one. The gap stays visible. `test` or `lint` alone is not a definition of done.
 
+## Conventions not enforced by a check
+
+These rules live in an `AGENTS.md` only: no lint or test fails when they are broken. Review them by eye.
+
+- A workflow's `connections` is built with `chain()`, `connect()` and `mergeConnections()` of `#common/connections`, never written by hand (`src/workflows/AGENTS.md`).
+
 ## Mechanisms teams use later
 
 When a team decides to encode a rule, typical tools are `dependency-cruiser` or `eslint-plugin-boundaries` for layer borders, `no-restricted-imports` for forbidden imports, `tsc --strict` for types, and a dedicated lint rule for mechanical naming. Install and configuration belong to that change, not to these instruction files.

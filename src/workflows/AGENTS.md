@@ -19,11 +19,12 @@
 - The workflow file imports its own code file with `./<name>.code.ts`, and spreads `code()` into the Code node: `parameters: { ...code(sayHello) }`. Run once for each item with `code(fn, { mode: 'each' })`.
 - A module goes in the context, never in a `require()` of the code file: type it in the context (`EachItemContext & { crypto: typeof Crypto }`, with `import type * as Crypto from 'node:crypto'`) and name it in the workflow, `code(fn, { modules: { crypto: 'crypto' } })`. n8n requires a Node.js module only when the instance allows it (`NODE_FUNCTION_ALLOW_BUILTIN` or `NODE_FUNCTION_ALLOW_EXTERNAL`).
 - Only erasable TypeScript: no `enum`, no `namespace`. Node strips the types when `lift` loads the workflow, and `code()` turns what is left into `jsCode`.
-- Only Code nodes get a helper: every other node stays the raw n8n JSON of its export. One exception: any node's `position` may come from `at()`, `branch()` or `subNode()` of `#common/position`, the layout grid. A code file never imports it.
+- Only Code nodes get a helper: every other node stays the raw n8n JSON of its export. Two exceptions: any node's `position` may come from `at()`, `branch()` or `subNode()` of `#common/position`, the layout grid; and `connections` (below). A code file never imports either.
+- A workflow's `connections` is always built with `chain()`, `connect()` and `mergeConnections()` of `#common/connections`, never written as an object by hand: `chain(a, b, c)` for a straight line, `connect(from, to, { output, input, type })` for an IF/Switch output, a fan-out (`to` as a list), a Merge input or an AI sub-node (`type: 'ai_tool'`…), and `mergeConnections(...)` to join them. A duplicate edge throws, and the dry-run fails on that workflow.
 
 ## Migrated Code nodes
 
-A workflow brought in by a Migration becomes `src/workflows/<name>/<name>.workflow.ts`, with the JavaScript of each Code node moved into a function of `<name>.code.ts`, built with `code()`, and tested in `<name>.code.test.ts`.
+A workflow brought in by a Migration becomes `src/workflows/<name>/<name>.workflow.ts`, with the JavaScript of each Code node moved into a function of `<name>.code.ts`, built with `code()`, and tested in `<name>.code.test.ts`. Its `connections` are rewritten by hand with `chain()`, `connect()` and `mergeConnections()`, one edge of the export at a time, then checked with `npx lift deploy -t prod --dry-run --json`.
 
 ## Tests
 
