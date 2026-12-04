@@ -8,7 +8,7 @@ Write the three critical QA scenarios for one workflow draft. Do not run them: t
 ## Input
 
 - The decision summary in this conversation (the `BOILERLIFT:plan` template). It is the source of truth. None in the conversation: stop and say there is nothing to test against.
-- The workflow file `workflows/<name>.workflow.ts` and the Code node functions it uses in `code/`.
+- The workflow file `src/workflows/<name>/<name>.workflow.ts` and the Code node functions of its code file, `<name>.code.ts`.
 - The draft's link in the n8n editor, `<instance>/workflow/<id>`, from the `lift deploy --json` result, when there is one.
 - Optional: a **fix description**, after a fix, to ask only for the scenarios the fix touches.
 

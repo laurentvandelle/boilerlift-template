@@ -38,7 +38,7 @@ cd my-n8n-workflows
    npx lift ping
    ```
 
-4. Preview, then deploy the example workflow `workflows/hello.workflow.ts`:
+4. Preview, then deploy the example workflows of `src/workflows/`:
 
    ```sh
    npx lift deploy --dry-run
@@ -54,8 +54,8 @@ With an AI agent: ask Claude Code for `/BOILERLIFT:ship <what the workflow shoul
 | File | What it is |
 | --- | --- |
 | `boilerlift.config.ts` | The targets: each n8n instance, its API key, and its workflows folder |
-| `workflows/` | One workflow per `.workflow.ts` or `.json` file. The file name is its stable name |
-| `code/` | The JavaScript of Code nodes, one tested function per file |
+| `src/workflows/` | One folder per workflow: `<name>.workflow.ts`, whose file name is its stable name, and `<name>.code.ts`, the tested functions of its Code nodes |
+| `src/common/` | The files the workflows share, such as `code()`, which turns a function into a Code node |
 | `.env.example` | The variables to copy into `.env`. Never commit `.env` |
 | `.claude/skills/` | The `BOILERLIFT:` skills: an AI agent takes a workflow request from interview to a draft on n8n, or a failed workflow from its failed execution to a fixed draft |
 | `AGENTS.md` | Instructions for AI agents working in this project (`CLAUDE.md` and `.github/copilot-instructions.md` point to it) |

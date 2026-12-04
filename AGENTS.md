@@ -9,8 +9,8 @@ This project holds n8n workflows as typed files and delivers them to n8n instanc
 ## Project
 
 - `boilerlift.config.ts`: the targets. Each one has an n8n `url`, an `apiKey` read from the environment, and a `workflows` folder. The variables of `./.env` are loaded first.
-- `code/`: the JavaScript of Code nodes, one tested function per file. A workflow imports it through `#code/<name>`.
-- `workflows/`: one workflow per file, `<name>.workflow.ts` (a `defineWorkflow({...})` default export) or `<name>.json` (an n8n export). The file name is the workflow's stable name: 1 to 64 lowercase letters, digits or dashes.
+- `src/workflows/`: one folder per workflow, `src/workflows/<name>/`. It holds the workflow file `<name>.workflow.ts` (a `defineWorkflow({...})` default export), the code file `<name>.code.ts` (the tested functions of its Code nodes) and their tests. The file name is the workflow's stable name: 1 to 64 lowercase letters, digits or dashes.
+- `src/common/`: the files the workflows share, reached through `#common/<name>`, starting with `code()`, which turns a code file function into a Code node.
 - `boilerlift.lock.json`: written by `lift deploy`, it links each stable name to its n8n id. It is committed with the project: without it, a clone would create copies of the workflows. Never edit it by hand, with one exception: a Migration (step 10 of the [Get-started guide](https://github.com/laurentvandelle/boilerlift/blob/main/docs/get-started.md)) adds the entries of the existing n8n workflows it brings in, `"<name>": { "n8nId": "<id>" }`, under the instance of the target.
 - `.claude/`: the skills (see Skills), and the Claude Code hook in `.claude/hooks/`, wired by `.claude/settings.json`, that enforces the Guarded commands and the `.env` rule below.
 - No secret is ever shown or written. Never show an API key, a token or a password in the chat, never write one in a file, and never read or print `.env`: it holds the URL and the API key and is never committed. Commands use it through `.env`. `.env.example` lists the variables, with empty values: read it for their names.
@@ -19,7 +19,7 @@ This project holds n8n workflows as typed files and delivers them to n8n instanc
 
 | Command | What it does |
 | --- | --- |
-| `npm run verify` | Lint (imports and boundaries), type-check, then the tests of `code/` and `.claude/hooks/` |
+| `npm run verify` | Lint (imports and boundaries), type-check, then the tests of `src/` and `.claude/hooks/` |
 | `npm run lint` | ESLint only |
 | `npm run typecheck` | `tsc --noEmit` only |
 | `npm test` | Vitest only |
@@ -88,8 +88,8 @@ An agent that does not load `.claude/skills` reads these files directly.
 
 ## Routing
 
-- Before editing `code/**`, read `code/AGENTS.md`.
-- Before editing `workflows/**`, read `workflows/AGENTS.md`.
+- Before editing `src/workflows/**`, read `src/workflows/AGENTS.md`.
+- Before editing `src/common/**`, read `src/common/AGENTS.md`.
 - Before adding a dependency or crossing a module boundary, read `ARCHITECTURE.md`.
 - Before naming a domain concept, read `GLOSSARY.md`.
 - Before writing or changing a test, read `docs/testing.md`.

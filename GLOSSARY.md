@@ -22,7 +22,7 @@ The link from one node's output to the next node's input. The items flow along i
 One unit of data passed between nodes, as `{ json: {...} }`. A node receives a list of items and returns a list of items.
 
 **Code node**:
-A node that runs JavaScript on its input items. In this project its JavaScript is a tested function in `code/`.
+A node that runs JavaScript on its input items, once for all items or once for each item. In this project its JavaScript is a tested function of a code file, turned into the node's parameters by `code()`.
 
 **Credential**:
 A secret stored in n8n, such as an API key or an OAuth token, that a node uses to reach a service. A workflow names it; the secret stays in n8n.
@@ -36,7 +36,14 @@ One run of a workflow on n8n.
 One n8n instance this project delivers to: its URL, its API key and its workflows folder, named in `boilerlift.config.ts`.
 
 **Workflow file**:
-One workflow kept in the project, as a `<name>.workflow.ts` or `<name>.json` file.
+One workflow kept in the project, as `src/workflows/<name>/<name>.workflow.ts`.
+
+**Code file**:
+The `<name>.code.ts` next to a workflow file: one named function per Code node of that workflow, tested in `<name>.code.test.ts`.
+
+**Code context**:
+The single argument of a code file function: what n8n gives a Code node (`$input`, `$json` for each item, `$('Node')`, `$now`, `$today`, `DateTime`) and the modules the workflow names. A test passes a fake one.
+_Avoid_: globals, n8n variables.
 
 **Stable name**:
 The name of a workflow file without its extension. It identifies the workflow across deploys, whatever its title in n8n.

@@ -10,7 +10,7 @@ The user does three things: answer the interview, confirm **Shared understanding
 
 Rules that hold for the whole run:
 
-- **Read `AGENTS.md` first.** It holds the commands, the Guarded commands, the exit codes, and the routing to `workflows/AGENTS.md` and `code/AGENTS.md`. This skill does not repeat them.
+- **Read `AGENTS.md` first.** It holds the commands, the Guarded commands, the exit codes, and the routing to `src/workflows/AGENTS.md` and `src/common/AGENTS.md`. This skill does not repeat them.
 - **Shared understanding is the only go-ahead for the work.** Nothing is written before the user confirms it. It covers writing the workflow and code files, `npm run verify`, `npx lift deploy -t prod --dry-run --json` and the draft `npx lift deploy -t prod --json`. It covers no Guarded command.
 - **Always pass `-t prod`.** Every `lift deploy` of this skill names the target: a deploy without `-t prod` is a Guarded command.
 - **A Guarded command needs a yes in the chat first.** `lift publish`, a real `lift clean` or `lift reset`, a deploy that is not `-t prod`, and a `lift api` write or a `lift api` call that is not on prod: ask the user in the chat, and run it only once they say yes. Claude Code then asks them once more, from the hook in `.claude/hooks/`: that prompt is theirs to approve.
@@ -25,8 +25,8 @@ The argument is what the workflow should do, in the user's words. No argument: a
 Read what the request touches before the interview, so you ask only what the files do not settle:
 
 - `boilerlift.config.ts`: the targets.
-- `workflows/`: a workflow the request changes, or one that already does something close. Reuse its node types and `typeVersion`s.
-- `code/`: the Code node functions already there.
+- `src/workflows/`: a workflow the request changes, or one that already does something close. Reuse its node types and `typeVersion`s.
+- The code files (`src/workflows/<name>/<name>.code.ts`): the Code node functions already there.
 - `credentials/prod.ts`, when it exists: the credentials the prod instance already holds. When it is missing and the workflow needs a credential, run `npx lift creds sync -t prod --json` (it only reads the instance).
 
 ## 2. Interview
@@ -52,11 +52,11 @@ Write nothing until the user answers `Shared understanding`. Then run steps 4 to
 
 ## 4. Write the files
 
-Follow `workflows/AGENTS.md` and `code/AGENTS.md`.
+Follow `src/workflows/AGENTS.md`.
 
-- One `workflows/<name>.workflow.ts` per workflow, a `defineWorkflow({...})` default export. A changed workflow keeps its file name: the name is its identity on n8n.
-- The JavaScript of each Code node is a function in `code/<name>.ts`, with its test in `code/<name>.test.ts`. Write the test from the summary's **Edge cases & rules**, one test per rule.
-- A node whose parameters you do not know for sure: do not guess them. Copy them from a workflow already in `workflows/`, read them from n8n with `npx lift api GET /workflows/<id> -t prod` (a read, so free), or ask the user to build that one node in the n8n editor and paste its export (⋯ → Download), then carry on.
+- One folder `src/workflows/<name>/` per workflow, with `<name>.workflow.ts`, a `defineWorkflow({...})` default export. A changed workflow keeps its file name: the name is its identity on n8n.
+- The JavaScript of each Code node is a named function in the workflow's code file `<name>.code.ts`, spread into the node with `code()`, with its test in `<name>.code.test.ts`. Write the test from the summary's **Edge cases & rules**, one test per rule.
+- A node whose parameters you do not know for sure: do not guess them. Copy them from a workflow already in `src/workflows/`, read them from n8n with `npx lift api GET /workflows/<id> -t prod` (a read, so free), or ask the user to build that one node in the n8n editor and paste its export (⋯ → Download), then carry on.
 
 ## 5. Check
 
@@ -84,8 +84,8 @@ Then ask: **Publish?**, with two answers: `Publish` (the scenarios pass) and `I 
 End with one line each, and omit a line that has nothing to say:
 
 ```text
-Workflow: workflows/<name>.workflow.ts (created | changed)
-Code: code/<name>.ts, tested by code/<name>.test.ts
+Workflow: src/workflows/<name>/<name>.workflow.ts (created | changed)
+Code: src/workflows/<name>/<name>.code.ts, tested by <name>.code.test.ts
 Checks: npm run verify and lift deploy -t prod --dry-run passed
 Draft: <link on n8n> (target prod)
 Published: yes | no, waiting for your go-ahead

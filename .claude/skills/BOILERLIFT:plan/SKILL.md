@@ -30,7 +30,7 @@ flowchart LR
 <one or two sentences: what the workflow does, for whom>
 
 ### Scope
-- Workflow: `workflows/<name>.workflow.ts`, titled `<title in n8n>`, on target `prod`
+- Workflow: `src/workflows/<name>/<name>.workflow.ts`, titled `<title in n8n>`, on target `prod`
 - Trigger: <what starts it>
 - Inputs: <the data it receives>
 - Services & credentials: <each service, with its credential key>
@@ -41,7 +41,7 @@ flowchart LR
 
 ### Nodes
 1. `<node name>` (<node type>): <what it does>
-2. `<node name>` (Code node, `code/<name>.ts`): <what the function does>
+2. `<node name>` (Code node, `<functionName>` in `<name>.code.ts`, for all items | for each item): <what the function does>
 
 ### Edge cases & rules
 - <each rule or failure case the interview settled>
@@ -68,7 +68,7 @@ flowchart LR
 Each morning, the sales channel in Slack gets the list of the customers Stripe created the day before.
 
 ### Scope
-- Workflow: `workflows/daily-new-customers.workflow.ts`, titled `Daily new customers`, on target `prod`
+- Workflow: `src/workflows/daily-new-customers/daily-new-customers.workflow.ts`, titled `Daily new customers`, on target `prod`
 - Trigger: every day at 8:00, Europe/Paris.
 - Inputs: the Stripe customers created the day before.
 - Services & credentials: Stripe (`stripe`), Slack (`slack`).
@@ -80,7 +80,7 @@ Each morning, the sales channel in Slack gets the list of the customers Stripe c
 ### Nodes
 1. `Every day at 8:00` (Schedule Trigger): runs at 8:00, Europe/Paris.
 2. `List customers` (Stripe, credential `stripe`): the customers created yesterday.
-3. `Build message` (Code node, `code/new-customers-message.ts`): one line per customer, `<name> — <email>`.
+3. `Build message` (Code node, `buildMessage` in `daily-new-customers.code.ts`, for all items): one line per customer, `<name> — <email>`.
 4. `Post to Slack` (Slack, credential `slack`): posts the message to `#sales`.
 
 ### Edge cases & rules

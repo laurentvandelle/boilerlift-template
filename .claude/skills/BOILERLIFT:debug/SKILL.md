@@ -11,7 +11,7 @@ The user does three things: pick the workflow when there are several, agree with
 
 Rules that hold for the whole run:
 
-- **Read `AGENTS.md` first.** It holds the commands, the Guarded commands, the exit codes, the secret rules, and the routing to `workflows/AGENTS.md` and `code/AGENTS.md`. This skill does not repeat them.
+- **Read `AGENTS.md` first.** It holds the commands, the Guarded commands, the exit codes, the secret rules, and the routing to `src/workflows/AGENTS.md` and `src/common/AGENTS.md`. This skill does not repeat them.
 - **Prod only, and only the workflows of this project**, because prod is where published workflows run and leave executions, and a workflow outside `boilerlift.lock.json` has no file here to fix. Every `lift` command of this skill passes `-t prod`.
 - **Steps 1 to 4 only read, and end either at step 5 or with a report to the user.** They run `npx lift status -t prod --json` and `npx lift api GET … -t prod`, which change nothing, so a wrong diagnosis costs nothing.
 - **The user's agreement is the only go-ahead for a change**, because the cause of a failure is a guess until the user confirms it. No workflow or code file changes before the user answers `Fix it` (step 5). That answer covers what `BOILERLIFT:ship` does from its step 4 to its draft deploy, the redeploys of its fix loop, and no Guarded command.
@@ -69,7 +69,7 @@ Read the failed execution in full (`/executions/<execId>?includeData=true`), unl
 
 No `data` (n8n did not save the execution data) or no `runData` (the trigger itself failed): work from the error and `workflowData` alone, and say so in the diagnosis.
 
-Read the local workflow file (`path` from step 1), the Code node functions it imports from `code/`, and, for a credential error, the key that node passes to `credential()` in `credentials/prod.ts`. When that file is missing, say so and judge the key from `workflowData`: `lift creds sync` writes a file, so it waits for step 6.
+Read the local workflow file (`path` from step 1), the Code node functions of its code file (`<name>.code.ts`, in the same folder), and, for a credential error, the key that node passes to `credential()` in `credentials/prod.ts`. When that file is missing, say so and judge the key from `workflowData`: `lift creds sync` writes a file, so it waits for step 6.
 
 ## 4. Diagnose
 
@@ -91,7 +91,7 @@ First run `npx lift status -t prod --json` again: other workflows that are `miss
 Then write the change as a decision summary in the `BOILERLIFT:plan` template (read `.claude/skills/BOILERLIFT:plan/SKILL.md`), because `BOILERLIFT:ship` builds from it and `BOILERLIFT:qa` tests against it. Keep every heading and every Scope bullet of the template:
 
 - **Goal**: `Fix <stableName>: <cause in one sentence>.`
-- **Scope**: the template's bullets, read from the workflow file and the execution. The `Workflow` bullet gives the file at `path`, in its own format (a `.json` export stays JSON), and adds the failed execution's link, `<prod url>/workflow/<id>/executions/<execId>`.
+- **Scope**: the template's bullets, read from the workflow file and the execution. The `Workflow` bullet gives the file at `path`, and adds the failed execution's link, `<prod url>/workflow/<id>/executions/<execId>`.
 - **Diagram** and **Nodes**: the trigger, the failing node, the nodes between them and the changed ones, each changed one marked `(changed)`, with the change it gets.
 - **Edge cases & rules**: the failed case first (`<input that failed> → <what happens now>`), then the rules the change keeps.
 - **Open assumptions**: anything the execution data did not prove, and the other workflows the deploy carries.
@@ -102,7 +102,7 @@ Example of the lines that change, for a Code node that read a missing field:
 
 ```markdown
 ### Goal
-Fix lead-enrich: `code/enrich-lead.ts` reads `contact.email`, and HubSpot sends leads without a contact.
+Fix lead-enrich: `enrichLead` in `src/workflows/lead-enrich/lead-enrich.code.ts` reads `contact.email`, and HubSpot sends leads without a contact.
 
 ### Edge cases & rules
 - A lead without `contact` (execution 4812) → it is kept, with an empty email.
