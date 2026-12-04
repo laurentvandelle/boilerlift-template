@@ -45,6 +45,10 @@ The `<name>.code.ts` next to a workflow file: one named function per Code node o
 The single argument of a code file function: what n8n gives a Code node (`$input`, `$json` for each item, `$('Node')`, `$now`, `$today`, `DateTime`) and the modules the workflow names. A test passes a fake one.
 _Avoid_: globals, n8n variables.
 
+**Layout grid**:
+The cells a workflow file places its nodes on, through `at()`, `branch()` and `subNode()` of `#common/position`: columns 260 apart, rows 200 apart, every coordinate snapped to 20, the base cell at `[0, 0]`.
+_Avoid_: auto-layout, tidy up.
+
 **Stable name**:
 The name of a workflow file without its extension. It identifies the workflow across deploys, whatever its title in n8n.
 

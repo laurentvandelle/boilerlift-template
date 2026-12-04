@@ -19,7 +19,7 @@
 - The workflow file imports its own code file with `./<name>.code.ts`, and spreads `code()` into the Code node: `parameters: { ...code(sayHello) }`. Run once for each item with `code(fn, { mode: 'each' })`.
 - A module goes in the context, never in a `require()` of the code file: type it in the context (`EachItemContext & { crypto: typeof Crypto }`, with `import type * as Crypto from 'node:crypto'`) and name it in the workflow, `code(fn, { modules: { crypto: 'crypto' } })`. n8n requires a Node.js module only when the instance allows it (`NODE_FUNCTION_ALLOW_BUILTIN` or `NODE_FUNCTION_ALLOW_EXTERNAL`).
 - Only erasable TypeScript: no `enum`, no `namespace`. Node strips the types when `lift` loads the workflow, and `code()` turns what is left into `jsCode`.
-- Only Code nodes get a helper: every other node stays the raw n8n JSON of its export.
+- Only Code nodes get a helper: every other node stays the raw n8n JSON of its export. One exception: any node's `position` may come from `at()`, `branch()` or `subNode()` of `#common/position`, the layout grid. A code file never imports it.
 
 ## Migrated Code nodes
 
