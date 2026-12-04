@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#code/*": "./code/*.ts",
+    "#common/*": "./src/common/*.ts",
     "#hooks/*": "./.claude/hooks/*.ts"
   },
   "scripts": {

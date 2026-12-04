@@ -1,4 +1,4 @@
-// `npm run lint`: the import style and the boundaries between workflows/ and code/.
+// `npm run lint`: the import style and the boundaries between the workflow folders of src/workflows/ and src/common/.
 
 import { createRequire } from 'node:module';
 import eslint from '@eslint/js';
@@ -9,11 +9,11 @@ import tseslint from 'typescript-eslint';
 // require gives the plugin object that ESLint loads.
 const boundaries: ESLint.Plugin = createRequire(import.meta.url)('eslint-plugin-boundaries');
 
-const noRelative = {
+const noParentRelative = {
   patterns: [
     {
-      group: ['./*', '../*', '../**', './**'],
-      message: 'No relative import: import a Code node function through #code/<name>.',
+      group: ['../*', '../**', '..'],
+      message: 'No relative import out of a folder: a workflow imports its own files with ./, and src/common through #common/<name>.',
     },
   ],
 };
@@ -39,15 +39,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['workflows/**/*.ts', 'code/**/*.ts'],
+    files: ['src/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', noRelative],
+      'no-restricted-imports': ['error', noParentRelative],
     },
   },
   {
-    // A Code node function runs inside n8n, from its source text: its file imports no value, not even another code/ file.
-    files: ['code/**/*.ts'],
-    ignores: ['code/**/*.test.ts'],
+    // A Code node function runs inside n8n, from its source text: its code file imports no value, not even src/common.
+    files: ['src/workflows/**/*.code.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -59,15 +58,15 @@ export default tseslint.config(
     },
   },
   {
-    files: ['boilerlift.config.ts', 'workflows/**/*.ts', 'code/**/*.ts'],
+    files: ['boilerlift.config.ts', 'src/**/*.ts'],
     plugins: { boundaries },
     settings: {
       'import/resolver': {
         typescript: { alwaysTryTypes: true },
       },
       'boundaries/elements': [
-        { type: 'workflows', pattern: 'workflows', partialMatch: false },
-        { type: 'code', pattern: 'code', partialMatch: false },
+        { type: 'workflow', pattern: 'src/workflows/*', capture: ['name'] },
+        { type: 'common', pattern: 'src/common', partialMatch: false },
       ],
       'boundaries/files': [
         { category: 'test', pattern: '**/*.test.ts' },
@@ -84,10 +83,14 @@ export default tseslint.config(
           policies: [
             // 1. npm packages and Node core: allowed unless a later policy says otherwise.
             { allow: { to: { module: { origin: ['external', 'core'] } } } },
-            // 2. A workflow uses the Code node functions.
+            // 2. A workflow folder uses its own files and src/common; src/common uses its own files.
             {
-              from: { element: { type: 'workflows' } },
-              allow: { to: { element: { type: 'code' } } },
+              from: { element: { type: 'workflow' } },
+              allow: { to: { element: { type: 'workflow', captured: { name: '{{ from.element.captured.name }}' } } } },
+            },
+            {
+              from: { element: { type: ['workflow', 'common'] } },
+              allow: { to: { element: { type: 'common' } } },
             },
             // 3. Test runner: nobody, then tests.
             {
@@ -97,11 +100,6 @@ export default tseslint.config(
             {
               from: { file: { categories: 'test' } },
               allow: { to: { module: { source: 'vitest' } } },
-            },
-            // 4. A test imports the function it tests.
-            {
-              from: { file: { categories: 'test' } },
-              allow: { to: { element: { type: 'code' } } },
             },
           ],
         },

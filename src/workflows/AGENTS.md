@@ -1,0 +1,35 @@
+# AGENTS.md — src/workflows
+
+## Prohibitions
+
+- Never write a secret in a workflow file or a code file: no API key, token or password. Reference an n8n credential instead.
+- Never rename a workflow file to change its title: the file name is its stable name, and a new name is a new workflow on n8n. Change `name` inside the file instead. Moving it to another folder keeps its stable name.
+- Never edit `boilerlift.lock.json` by hand, except in a Migration: the rule is in the root `AGENTS.md` (Project).
+- Never write a Code node's `jsCode` by hand: every Code node, a migrated one included, is built with `code()` from `#common/code`.
+- A code file imports no value: no package, no Node module, not even `src/common`. `import type` is fine. `npm run lint` rejects the rest.
+- A Code node function uses nothing outside its own body: no module-level constant, no helper function. Its source text is what runs in n8n, so declare helpers inside it.
+
+## Shape
+
+- One folder per workflow: `src/workflows/<name>/`, holding `<name>.workflow.ts`, `<name>.code.ts` and `<name>.code.test.ts`.
+- `<name>` is 1 to 64 lowercase letters, digits or dashes. The workflow file is a `defineWorkflow({...})` default export: no `.json` workflow file.
+- Every node needs a unique `name` and `id`. `connections` refers to nodes by `name`.
+- The code file exports one named function declaration per Code node of the workflow: `export function sayHello(context) {...}`. Not an arrow function, an anonymous function or a class: `code()` throws on them, and the dry-run fails on that workflow.
+- The function takes the Code node context as its single argument, typed with `AllItemsContext` or `EachItemContext` from `#common/code`, and returns the output: the items (`Item[]`) for all items, one item (`Item`) for each item.
+- The workflow file imports its own code file with `./<name>.code.ts`, and spreads `code()` into the Code node: `parameters: { ...code(sayHello) }`. Run once for each item with `code(fn, { mode: 'each' })`.
+- A module goes in the context, never in a `require()` of the code file: type it in the context (`EachItemContext & { crypto: typeof Crypto }`, with `import type * as Crypto from 'node:crypto'`) and name it in the workflow, `code(fn, { modules: { crypto: 'crypto' } })`. n8n requires a Node.js module only when the instance allows it (`NODE_FUNCTION_ALLOW_BUILTIN` or `NODE_FUNCTION_ALLOW_EXTERNAL`).
+- Only erasable TypeScript: no `enum`, no `namespace`. Node strips the types when `lift` loads the workflow, and `code()` turns what is left into `jsCode`.
+- Only Code nodes get a helper: every other node stays the raw n8n JSON of its export.
+
+## Migrated Code nodes
+
+A workflow brought in by a Migration becomes `src/workflows/<name>/<name>.workflow.ts`, with the JavaScript of each Code node moved into a function of `<name>.code.ts`, built with `code()`, and tested in `<name>.code.test.ts`.
+
+## Tests
+
+- `<name>.code.test.ts` tests each function of the code file, run by `npm test` (Vitest). It calls the function with a fake context, and passes the real module or a fake for each module. Read `docs/testing.md` first.
+- `npx lift deploy -t prod --dry-run --json` checks every workflow file and writes nothing. Run it after each change.
+
+## Example
+
+`hello/`, the example of a new project. A Migration deletes it, so it may be gone: the rules above stand without it.
