@@ -7,9 +7,10 @@
     "strict": true,
     "noEmit": true,
     "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["eslint.config.mts", "boilerlift.config.ts", "workflows/**/*.ts", "code/**/*.ts", "credentials/*.ts", ".claude/hooks/**/*.ts"]
+  "include": ["eslint.config.mts", "boilerlift.config.ts", "src/**/*.ts", "credentials/*.ts", ".claude/hooks/**/*.ts"]
 }

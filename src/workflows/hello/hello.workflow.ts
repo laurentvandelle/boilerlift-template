@@ -1,7 +1,8 @@
 // A first workflow: a manual trigger, then a Code node. Its stable name is the file name: `hello`.
-// Replace it with an export from the n8n editor (⋯ → Download), pasted into defineWorkflow.
+// Replace it with an export from the n8n editor (⋯ → Download), pasted into defineWorkflow, each Code node rebuilt with code().
 import { defineWorkflow } from 'boilerlift';
-import { sayHello } from '#code/hello';
+import { code } from '#common/code';
+import { sayHello } from './hello.code.ts';
 
 export default defineWorkflow({
   name: 'Hello from Boilerlift',
@@ -15,10 +16,8 @@ export default defineWorkflow({
       position: [0, 0],
     },
     {
-      parameters: {
-        // The function from code/hello.ts, tested by code/hello.test.ts, then called on the node's input.
-        jsCode: `${sayHello.toString()}\n\nreturn sayHello($input.all());`,
-      },
+      // sayHello from hello.code.ts, run once for all the node's input items.
+      parameters: { ...code(sayHello) },
       id: '3b0d6c1e-6f43-4f5a-9d2e-1a7c5e8b9f02',
       name: 'Say hello',
       type: 'n8n-nodes-base.code',
