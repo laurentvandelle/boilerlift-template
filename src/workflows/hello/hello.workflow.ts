@@ -2,6 +2,7 @@
 // Replace it with an export from the n8n editor (⋯ → Download), pasted into defineWorkflow, each Code node rebuilt with code().
 import { defineWorkflow } from 'boilerlift';
 import { code } from '#common/code';
+import { at } from '#common/position';
 import { sayHello } from './hello.code.ts';
 
 export default defineWorkflow({
@@ -13,7 +14,7 @@ export default defineWorkflow({
       name: 'When clicking ‘Execute workflow’',
       type: 'n8n-nodes-base.manualTrigger',
       typeVersion: 1,
-      position: [0, 0],
+      position: at(0, 0),
     },
     {
       // sayHello from hello.code.ts, run once for all the node's input items.
@@ -22,7 +23,7 @@ export default defineWorkflow({
       name: 'Say hello',
       type: 'n8n-nodes-base.code',
       typeVersion: 2,
-      position: [220, 0],
+      position: at(1, 0),
     },
   ],
   connections: {
