@@ -30,6 +30,6 @@ A workflow brought in by a Migration becomes `src/workflows/<name>/<name>.workfl
 - `<name>.code.test.ts` tests each function of the code file, run by `npm test` (Vitest). It calls the function with a fake context, and passes the real module or a fake for each module. Read `docs/testing.md` first.
 - `npx lift deploy -t prod --dry-run --json` checks every workflow file and writes nothing. Run it after each change.
 
-## Examples
+## Example
 
-`hello/` (all items) and `item-fingerprint/` (each item, with the `crypto` module), the examples of a new project. A Migration deletes them, so they may be gone: the rules above stand without them.
+`hello/`, the example of a new project. A Migration deletes it, so it may be gone: the rules above stand without it.

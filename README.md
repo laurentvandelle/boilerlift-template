@@ -38,7 +38,7 @@ cd my-n8n-workflows
    npx lift ping
    ```
 
-4. Preview, then deploy the example workflows of `src/workflows/`:
+4. Preview, then deploy the example workflow `src/workflows/hello/hello.workflow.ts`:
 
    ```sh
    npx lift deploy --dry-run
