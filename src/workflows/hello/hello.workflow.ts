@@ -1,10 +1,11 @@
 // A first workflow: a manual trigger, then a Code node. Its stable name is the file name: `hello`.
-// Replace it with an export from the n8n editor (⋯ → Download), pasted into defineWorkflow, each Code node rebuilt with code() and its connections with chain()/connect().
+// Replace it with an export from the n8n editor (⋯ → Download), pasted into defineWorkflow, each Code node rebuilt with code(), its connections with chain()/connect() and its pinData moved to hello.pin-data.ts.
 import { defineWorkflow } from 'boilerlift';
 import { code } from '#common/code';
 import { chain } from '#common/connections';
 import { at } from '#common/position';
 import { sayHello } from './hello.code.ts';
+import pinData from './hello.pin-data.ts';
 
 export default defineWorkflow({
   name: 'Hello from Boilerlift',
@@ -29,4 +30,6 @@ export default defineWorkflow({
   ],
   connections: chain('When clicking ‘Execute workflow’', 'Say hello'),
   settings: { executionOrder: 'v1' },
+  // The trigger's pinned items, from hello.pin-data.ts: Say hello greets them when run from the n8n editor.
+  pinData,
 });

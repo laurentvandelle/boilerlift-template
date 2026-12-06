@@ -30,6 +30,10 @@ A secret stored in n8n, such as an API key or an OAuth token, that a node uses t
 **Execution**:
 One run of a workflow on n8n.
 
+**Pin data**:
+Items pinned as a node's output in n8n, to test a workflow without calling its services: the node returns them instead of running.
+_Avoid_: mock data, fixtures.
+
 ### Boilerlift
 
 **Target**:
@@ -40,6 +44,9 @@ One workflow kept in the project, as `src/workflows/<name>/<name>.workflow.ts`.
 
 **Code file**:
 The `<name>.code.ts` next to a workflow file: one named function per Code node of that workflow, tested in `<name>.code.test.ts`.
+
+**Pin data file**:
+The `<name>.pin-data.ts` next to a workflow file: a default export of node name → pinned items, imported by the workflow file as its `pinData`. Optional: without it, deploy keeps the pins set by hand in n8n.
 
 **Code context**:
 The single argument of a code file function: what n8n gives a Code node (`$input`, `$json` for each item, `$('Node')`, `$now`, `$today`, `DateTime`) and the modules the workflow names. A test passes a fake one.
