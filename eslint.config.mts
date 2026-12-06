@@ -58,6 +58,19 @@ export default tseslint.config(
     },
   },
   {
+    // A pin-data file holds data only: the items pinned in n8n, written out in full. It imports no value either.
+    files: ['src/workflows/**/*.pin-data.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "ImportDeclaration[importKind!='type']",
+          message: 'A pin-data file holds data only: it imports nothing (import type is fine).',
+        },
+      ],
+    },
+  },
+  {
     files: ['boilerlift.config.ts', 'src/**/*.ts'],
     plugins: { boundaries },
     settings: {
