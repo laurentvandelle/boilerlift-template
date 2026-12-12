@@ -26,7 +26,8 @@ When no `verify` script exists, the instruction file does not invent one. The ga
 
 These rules live in an `AGENTS.md` only: no lint or test fails when they are broken. Review them by eye.
 
-- A workflow's `connections` is built with `chain()`, `connect()` and `mergeConnections()` of `#common/connections`, never written by hand (`src/workflows/AGENTS.md`).
+- A workflow file builds its nodes with the SDK's `node()` / `trigger()` and its connections with `.add()` / `.to()` (`src/workflows/AGENTS.md`). `npm run lint` rejects importing `defineWorkflow` or boilerlift's `credential` in a workflow file, and the SDK's `runOnceForAllItems` / `runOnceForEachItem`, but not a workflow JSON written by hand and passed to `workflow.fromJSON()`.
+- A workflow file sets no node `id` and no `position` (`src/workflows/AGENTS.md`).
 
 ## Mechanisms teams use later
 
