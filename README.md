@@ -27,8 +27,8 @@ Developer, or no AI agent? See the [manual install](https://github.com/laurentva
 | File | What it is |
 | --- | --- |
 | `boilerlift.config.ts` | The targets: each n8n instance, its API key, and its workflows folder |
-| `src/workflows/` | One folder per workflow: `<name>.workflow.ts`, whose file name is its stable name, and `<name>.code.ts`, the tested functions of its Code nodes |
-| `src/common/` | The files the workflows share, such as `code()`, which turns a function into a Code node |
+| `src/workflows/` | One folder per workflow: `<name>.workflow.ts`, built with the [n8n Workflow SDK](https://www.npmjs.com/package/@n8n/workflow-sdk), whose file name is its stable name, and `<name>.code.ts`, the tested functions of its Code nodes |
+| `src/common/` | The files the workflows share, such as `code()`, which turns a function into a Code node, and `sdkWorkflow()`, which turns an SDK workflow into a workflow file's export |
 | `.env.example` | The variables to copy into `.env`. Never commit `.env` |
 | `.claude/skills/` | The `BOILERLIFT:` skills, see [Skills](#skills) |
 | `AGENTS.md` | Instructions for AI agents working in this project (`CLAUDE.md` and `.github/copilot-instructions.md` point to it) |

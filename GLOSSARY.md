@@ -40,7 +40,7 @@ _Avoid_: mock data, fixtures.
 One n8n instance this project delivers to: its URL, its API key and its workflows folder, named in `boilerlift.config.ts`.
 
 **Workflow file**:
-One workflow kept in the project, as `src/workflows/<name>/<name>.workflow.ts`.
+One workflow kept in the project, as `src/workflows/<name>/<name>.workflow.ts`: an n8n Workflow SDK workflow, default-exported through `sdkWorkflow()`.
 
 **Code file**:
 The `<name>.code.ts` next to a workflow file: one named function per Code node of that workflow, tested in `<name>.code.test.ts`.
@@ -51,10 +51,6 @@ The `<name>.pin-data.ts` next to a workflow file: a default export of node name 
 **Code context**:
 The single argument of a code file function: what n8n gives a Code node (`$input`, `$json` for each item, `$('Node')`, `$now`, `$today`, `DateTime`) and the modules the workflow names. A test passes a fake one.
 _Avoid_: globals, n8n variables.
-
-**Layout grid**:
-The cells a workflow file places its nodes on, through `at()`, `branch()` and `subNode()` of `#common/position`: columns 260 apart, rows 200 apart, every coordinate snapped to 20, the base cell at `[0, 0]`.
-_Avoid_: auto-layout, tidy up.
 
 **Stable name**:
 The name of a workflow file without its extension. It identifies the workflow across deploys, whatever its title in n8n.
