@@ -45,6 +45,37 @@ export default tseslint.config(
     },
   },
   {
+    // A workflow file is built with the n8n Workflow SDK and exported through sdkWorkflow() of #common/workflow.
+    // Code nodes come from code() of #common/code: the SDK's runOnceForAllItems / runOnceForEachItem read a function's
+    // source with regular expressions and break on named functions, destructured parameters and stripped types.
+    files: ['src/workflows/**/*.workflow.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          ...noParentRelative,
+          paths: [
+            {
+              name: '@n8n/workflow-sdk',
+              importNames: ['runOnceForAllItems', 'runOnceForEachItem'],
+              message: 'Build a Code node with code() of #common/code: parameters: { ...code(fn) }.',
+            },
+            {
+              name: 'boilerlift',
+              importNames: ['defineWorkflow'],
+              message: 'A workflow file is built with the n8n Workflow SDK: export default sdkWorkflow(workflow(...)...) of #common/workflow.',
+            },
+            {
+              name: 'boilerlift',
+              importNames: ['credential'],
+              message: 'Import credential from #common/workflow: the same marker, typed for an SDK node config.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // A Code node function runs inside n8n, from its source text: its code file imports no value, not even src/common.
     files: ['src/workflows/**/*.code.ts'],
     rules: {
