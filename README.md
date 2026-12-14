@@ -17,10 +17,12 @@ Developer, or no AI agent? See the [manual install](https://github.com/laurentva
 
 ## Skills
 
-- `/BOILERLIFT:ship <what the workflow should do>`: takes a workflow request from interview to a draft on prod, with the QA scenarios to run in n8n. Publishes only on a separate yes.
-- `/BOILERLIFT:debug [link]`: finds the workflows whose latest execution failed on prod, diagnoses the failure and fixes it up to a draft on prod.
+- `/boilerlift-ship <what the workflow should do>`: takes a workflow request from interview to a draft on prod, with the QA scenarios to run in n8n. Publishes only on a separate yes.
+- `/boilerlift-debug [link]`: finds the workflows whose latest execution failed on prod, diagnoses the failure and fixes it up to a draft on prod.
 
-`BOILERLIFT:ship` relies on `BOILERLIFT:interviewing` (the interview in multiple-choice rounds), `BOILERLIFT:plan` (the mermaid diagram and short summary of the nodes) and `BOILERLIFT:qa` (the three QA scenarios to run on the draft).
+`boilerlift-ship` relies on `boilerlift-interviewing` (the interview in multiple-choice rounds), `boilerlift-plan` (the mermaid diagram and short summary of the nodes) and `boilerlift-qa` (the three QA scenarios to run on the draft).
+
+The skills live in `.agents/skills/` and work in Claude Code, Codex, GitHub Copilot, Gemini CLI and opencode; any other agent follows them through `AGENTS.md`. Edit them there, then run `npm run skills:sync` to update the copy Claude Code reads in `.claude/skills/`. They were named `BOILERLIFT:ship`, `BOILERLIFT:debug`… before: the new names follow the [Agent Skills](https://agentskills.io) format, and the old ones are gone.
 
 ## Files
 
@@ -30,7 +32,7 @@ Developer, or no AI agent? See the [manual install](https://github.com/laurentva
 | `src/workflows/` | One folder per workflow: `<name>.workflow.ts`, built with the [n8n Workflow SDK](https://www.npmjs.com/package/@n8n/workflow-sdk), whose file name is its stable name, and `<name>.code.ts`, the tested functions of its Code nodes |
 | `src/common/` | The files the workflows share, such as `code()`, which turns a function into a Code node, and `sdkWorkflow()`, which turns an SDK workflow into a workflow file's export |
 | `.env.example` | The variables to copy into `.env`. Never commit `.env` |
-| `.claude/skills/` | The `BOILERLIFT:` skills, see [Skills](#skills) |
-| `AGENTS.md` | Instructions for AI agents working in this project (`CLAUDE.md` and `.github/copilot-instructions.md` point to it) |
+| `.agents/` | The skills, see [Skills](#skills), and the guard hook that asks before each Guarded command and blocks reading `.env` |
+| `AGENTS.md` | Instructions for AI agents working in this project (`CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` point to it) |
 
 Every command and guide is documented in the [Boilerlift repository](https://github.com/laurentvandelle/boilerlift).

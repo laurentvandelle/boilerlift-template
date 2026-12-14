@@ -1,0 +1,3 @@
+# Skill copies generated from .agents/skills
+
+The skills live once, in `.agents/skills/`, which Codex, GitHub Copilot, Gemini CLI and opencode read as they are. Claude Code reads only `.claude/skills/`, so `npm run skills:sync` writes a copy there, and `npm run verify` fails while it is stale. Symlinks were rejected because `lift init` writes each template file as a path and a text, so a link would arrive broken in a new project; stub files that point to the source were rejected because an agent loads the stub, not the skill. No copy goes to an agent that already reads `.agents/skills/`, since it would list each skill twice. Copilot and opencode also read `.claude/skills/`: there they find the Claude Code copy under the same name and with the same text as the source.
