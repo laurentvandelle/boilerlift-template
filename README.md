@@ -1,6 +1,6 @@
 # boilerlift-template
 
-[![Node](https://img.shields.io/badge/node-%3E%3D22.18-brightgreen)](https://nodejs.org) [![n8n](https://img.shields.io/badge/n8n-%3E%3D2.35.0-orange)](https://docs.n8n.io)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.18-brightgreen)](https://nodejs.org)
 
 Workflows as code, delivered to n8n with [Boilerlift](https://github.com/laurentvandelle/boilerlift).
 
