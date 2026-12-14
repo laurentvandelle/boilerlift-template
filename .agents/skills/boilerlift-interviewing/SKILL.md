@@ -1,6 +1,6 @@
 ---
-name: "BOILERLIFT:interviewing"
-description: Interviews the user about a plan, a decision or an idea, on any topic, in rounds of multiple-choice questions, until shared understanding. A caller can pass the branches the interview must cover. Use when BOILERLIFT:ship needs the interview, or when the user invokes /BOILERLIFT:interviewing to think something through before acting on it.
+name: boilerlift-interviewing
+description: Interviews the user about a plan, a decision or an idea, on any topic, in rounds of multiple-choice questions, until shared understanding. A caller can pass the branches the interview must cover. Use when boilerlift-ship needs the interview, or when the user invokes /boilerlift-interviewing to think something through before acting on it.
 ---
 
 Interview the user until you both understand the subject the same way. Map it as a **design tree**: every decision branches into the decisions that hang off it.

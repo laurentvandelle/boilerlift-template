@@ -1,6 +1,6 @@
 ---
-name: "BOILERLIFT:debug"
-description: "Finds the Failed workflows of this project on the prod target (a managed workflow whose latest execution ended in error), or takes the n8n link of one workflow or execution, reads the failed execution, diagnoses the cause, and once the user agrees with the diagnosis and the change fixes the workflow file, then follows BOILERLIFT:ship's steps up to a draft on prod and its QA scenarios. Publishes only on a separate yes. Use when the user invokes /BOILERLIFT:debug [link], says a workflow failed, errored, crashed, broke or stopped working on n8n, asks why an execution is red or in error, or only pastes an n8n workflow or execution link, in any language. For a new workflow, or a change that fixes no failed execution, use /BOILERLIFT:ship instead."
+name: boilerlift-debug
+description: "Finds the Failed workflows of this project on the prod target (a managed workflow whose latest execution ended in error), or takes the n8n link of one workflow or execution, reads the failed execution, diagnoses the cause, and once the user agrees with the diagnosis and the change fixes the workflow file, then follows boilerlift-ship's steps up to a draft on prod and its QA scenarios. Publishes only on a separate yes. Use when the user invokes /boilerlift-debug [link], says a workflow failed, errored, crashed, broke or stopped working on n8n, asks why an execution is red or in error, or only pastes an n8n workflow or execution link, in any language. For a new workflow, or a change that fixes no failed execution, use /boilerlift-ship instead."
 ---
 
 Take one Failed workflow from its failed execution to a fixed draft on the `prod` target that the user tests. Everything happens in this session and in this folder: no git, no branch, no pull request.
@@ -14,11 +14,11 @@ Rules that hold for the whole run:
 - **Read `AGENTS.md` first.** It holds the commands, the Guarded commands, the exit codes, the secret rules, and the routing to `src/workflows/AGENTS.md` and `src/common/AGENTS.md`. This skill does not repeat them.
 - **Prod only, and only the workflows of this project**, because prod is where published workflows run and leave executions, and a workflow outside `boilerlift.lock.json` has no file here to fix. Every `lift` command of this skill passes `-t prod`.
 - **Steps 1 to 4 only read, and end either at step 5 or with a report to the user.** They run `npx lift status -t prod --json` and `npx lift api GET … -t prod`, which change nothing, so a wrong diagnosis costs nothing.
-- **The user's agreement is the only go-ahead for a change**, because the cause of a failure is a guess until the user confirms it. No workflow or code file changes before the user answers `Fix it` (step 5). That answer covers what `BOILERLIFT:ship` does from its step 4 to its draft deploy, the redeploys of its fix loop, and no Guarded command.
+- **The user's agreement is the only go-ahead for a change**, because the cause of a failure is a guess until the user confirms it. No workflow or code file changes before the user answers `Fix it` (step 5). That answer covers what `boilerlift-ship` does from its step 4 to its draft deploy, the redeploys of its fix loop, and no Guarded command.
 - **Quote only what explains the error.** An execution holds the data a service sent back, which can carry personal data or tokens.
 - **No one to answer** (a headless or scheduled run): where a step asks which failure to take, take the newest and note it; run steps 1 to 4, give the diagnosis and the proposed change as the report, note that no one agreed, and change and deploy nothing.
 - **Fixed and free.** The commands, the link forms, the questions and the reply line are fixed. How deep to read `runData`, and the wording of the diagnosis, are yours.
-- Ask each question as `BOILERLIFT:ship` does: with `AskUserQuestion` when it exists, the recommended answer first.
+- Ask each question as `boilerlift-ship` does: with `AskUserQuestion` when it exists, the recommended answer first.
 
 ## 1. Read the project on prod
 
@@ -88,7 +88,7 @@ Sort the cause:
 
 First run `npx lift status -t prod --json` again: other workflows that are `missing`, `archived` or `differs` will go out with the draft deploy, so name them under **Open assumptions**.
 
-Then write the change as a decision summary in the `BOILERLIFT:plan` template (read `.claude/skills/BOILERLIFT:plan/SKILL.md`), because `BOILERLIFT:ship` builds from it and `BOILERLIFT:qa` tests against it. Keep every heading and every Scope bullet of the template:
+Then write the change as a decision summary in the `boilerlift-plan` template (read `.agents/skills/boilerlift-plan/SKILL.md`), because `boilerlift-ship` builds from it and `boilerlift-qa` tests against it. Keep every heading and every Scope bullet of the template:
 
 - **Goal**: `Fix <stableName>: <cause in one sentence>.`
 - **Scope**: the template's bullets, read from the workflow file and the execution. The `Workflow` bullet gives the file at `path`, and adds the failed execution's link, `<prod url>/workflow/<id>/executions/<execId>`.
@@ -111,7 +111,7 @@ Fix lead-enrich: `enrichLead` in `src/workflows/lead-enrich/lead-enrich.code.ts`
 
 ## 6. Fix, check, deploy and QA
 
-Read `.claude/skills/BOILERLIFT:ship/SKILL.md` and follow its steps 4 to 8 for this summary: write the files (with a test for the failed case when the change is in a Code node function), check, deploy the draft on prod, give the QA scenarios, ask **Publish?** and publish only on that separate yes, then reply. Keep the failed case among the QA scenarios, in place of the lowest-scored one when needed, also after a fix: its step 1 opens the failed execution's link and loads its data in the editor with **Debug in editor**, so the user replays the input that failed.
+Read `.agents/skills/boilerlift-ship/SKILL.md` and follow its steps 4 to 8 for this summary: write the files (with a test for the failed case when the change is in a Code node function), check, deploy the draft on prod, give the QA scenarios, ask **Publish?** and publish only on that separate yes, then reply. Keep the failed case among the QA scenarios, in place of the lowest-scored one when needed, also after a fix: its step 1 opens the failed execution's link and loads its data in the editor with **Debug in editor**, so the user replays the input that failed.
 
 In the reply, add one line before the others:
 

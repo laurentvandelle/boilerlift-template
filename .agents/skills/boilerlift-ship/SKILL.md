@@ -1,7 +1,6 @@
 ---
-name: "BOILERLIFT:ship"
-description: "Takes one n8n workflow request from idea to a draft on the prod target, in this session: interviews the user on the trigger, the inputs, the services and credentials and the expected result, shows a mermaid diagram of the nodes and a short summary, and once the user confirms Shared understanding writes the workflow file with the n8n Workflow SDK and its Code node functions, runs npm run verify and lift deploy -t prod --dry-run until both pass, deploys the draft on prod, and gives the QA scenarios to run in n8n. Publishes only on a separate yes. Use when the user invokes /BOILERLIFT:ship <what the workflow should do>, or asks to create, build or change an n8n workflow in this project. To fix a workflow whose execution failed on prod, use /BOILERLIFT:debug instead."
-disable-model-invocation: true
+name: boilerlift-ship
+description: "Takes one n8n workflow request from idea to a draft on the prod target, in this session: interviews the user on the trigger, the inputs, the services and credentials and the expected result, shows a mermaid diagram of the nodes and a short summary, and once the user confirms Shared understanding writes the workflow file with the n8n Workflow SDK and its Code node functions, runs npm run verify and lift deploy -t prod --dry-run until both pass, deploys the draft on prod, and gives the QA scenarios to run in n8n. Publishes only on a separate yes. Use when the user invokes /boilerlift-ship <what the workflow should do>, or asks to create, build or change an n8n workflow in this project. To fix a workflow whose execution failed on prod, use /boilerlift-debug instead."
 ---
 
 Take one workflow request from interview to a draft on the `prod` target that the user tests. Everything happens in this session and in this folder: no git, no branch, no pull request.
@@ -31,7 +30,7 @@ Read what the request touches before the interview, so you ask only what the fil
 
 ## 2. Interview
 
-Read `.claude/skills/BOILERLIFT:interviewing/SKILL.md` and follow its rounds, with the request and what step 1 found as the subject, and these **must-cover branches**:
+Read `.agents/skills/boilerlift-interviewing/SKILL.md` and follow its rounds, with the request and what step 1 found as the subject, and these **must-cover branches**:
 
 - **Trigger**: what starts the workflow (a manual click, a schedule, a webhook, an event of a service), and how often.
 - **Inputs**: the data it receives, and an example of one item.
@@ -44,7 +43,7 @@ When no question is left, go to step 3.
 
 ## 3. Show the diagram and the summary
 
-Read `.claude/skills/BOILERLIFT:plan/SKILL.md` and write, in the chat and in its template, the mermaid diagram of the workflow's nodes, then the short summary.
+Read `.agents/skills/boilerlift-plan/SKILL.md` and write, in the chat and in its template, the mermaid diagram of the workflow's nodes, then the short summary.
 
 Then ask one question: **Shared understanding?**, with two answers: `Shared understanding` (write, check and deploy a draft on prod) and `One more round` (the user names what is missing, and the interview goes on). Use `AskUserQuestion` when it exists; otherwise end the message with the question and wait.
 
@@ -72,12 +71,12 @@ Exit 8 (a credential is missing on the instance): tell the user which credential
 
 ## 7. QA
 
-Read `.claude/skills/BOILERLIFT:qa/SKILL.md` and give its scenarios in the chat, for the draft just deployed.
+Read `.agents/skills/boilerlift-qa/SKILL.md` and give its scenarios in the chat, for the draft just deployed.
 
 Then ask: **Publish?**, with two answers: `Publish` (the scenarios pass) and `I need to fix` (something is wrong).
 
 - `I need to fix`: ask what is wrong unless the user already said it. Fix it within the decisions, run steps 5 and 6 again, then give only the QA scenarios the fix touches, and ask again.
-- `Publish`: this is the yes in the chat that a Guarded command needs. Run `npx lift publish -t prod --json --yes`. Claude Code asks the user to approve it once more.
+- `Publish`: this is the yes in the chat that a Guarded command needs. Run `npx lift publish -t prod --json --yes`. Where the guard hook runs with an ask (`AGENTS.md`, Guarded commands), the tool asks the user to approve it once more.
 
 ## 8. Reply
 
