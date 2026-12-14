@@ -13,7 +13,8 @@ Keep n8n workflows as typed files under version control, and deliver them to one
 - `src/common/`: the files the workflows share, tested with Vitest. `code.ts` holds `code()` and the types of the code context. `workflow.ts` holds `sdkWorkflow()`, which turns an n8n Workflow SDK builder into the default export of a workflow file, and `credential()`, boilerlift's credential marker typed for an SDK node. `package.json` maps `#common/*` to these files, so Node, TypeScript, ESLint and Vitest all resolve the same specifier.
 - `credentials/<target>.ts`: written by `lift creds sync`, the credentials each target's instance holds.
 - `boilerlift.lock.json`: written by `lift deploy`, the link between each stable name and its n8n id.
-- `.claude/`: the Agent kit for Claude Code. `skills/` holds the `BOILERLIFT:` skills; `hooks/guard.ts`, tested with Vitest and wired by `settings.json`, asks the user before each Guarded command and blocks reading `.env`.
+- `.agents/`: the Agent kit, shared by every coding agent. `skills/` holds the `boilerlift-*` skills in the Agent Skills format, the only copy a person edits. `scripts/sync-skills.ts` (`npm run skills:sync`) writes the copy of each skill an agent that does not read `.agents/skills` needs: today Claude Code, in `.claude/skills/`; its test fails `npm run verify` while a copy is stale. `hooks/guard.ts` holds the rules of the pre-tool hooks: ask the user before each Guarded command, block reading `.env`. Each agent's adapter next to it (`claude.ts`, `codex.ts`, `copilot.ts`, `gemini.ts`) turns that agent's hook input into a tool call and the verdict into its hook output; `package.json` maps `#hooks/*` to these files for the tests. See `docs/adr/0001-generated-skill-copies.md`.
+- `.claude/settings.json`, `.codex/hooks.json`, `.gemini/settings.json`, `.github/hooks/guard.json`: each agent's hook config, which runs its adapter. `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` point each agent to `AGENTS.md`.
 
 ## Boundaries
 
@@ -23,7 +24,7 @@ A workflow file imports from `@n8n/workflow-sdk`, from `src/common` through `#co
 
 `lift` reads `.env`, loads `boilerlift.config.ts`, then imports every workflow file of a target with Node's native TypeScript support, which evaluates each `code(fn)` into a Code node's parameters, and the n8n Workflow SDK builder into n8n workflow JSON (`toJSON({ tidyUp: true })`: generated node ids, auto layout) through `sdkWorkflow()`. The SDK is a CommonJS package that Node imports as it is. `code()` takes the source text of the named function (`Function.prototype.toString()`, types already stripped by Node), closes the gaps the stripped types leave, then appends the `require()` line of each module and a call to the function with the code context. No bundler is involved. `lift deploy` sends them to n8n as drafts; `lift publish` makes the drafts live.
 
-Node.js runs `.claude/hooks/guard.ts` as it is, with the same native TypeScript support: it needs no build step and no extra dependency. It imports only Node.js modules.
+Node.js runs the hook adapters of `.agents/hooks/` and `.agents/scripts/sync-skills.ts` as they are, with the same native TypeScript support: they need no build step and no extra dependency. They import only Node.js modules.
 
 ## Out of scope
 

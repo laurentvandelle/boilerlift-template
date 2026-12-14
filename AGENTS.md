@@ -12,17 +12,18 @@ This project holds n8n workflows as typed files and delivers them to n8n instanc
 - `src/workflows/`: one folder per workflow, `src/workflows/<name>/`. It holds the workflow file `<name>.workflow.ts` (built with the n8n Workflow SDK, `@n8n/workflow-sdk`, and default-exported through `sdkWorkflow()`), the code file `<name>.code.ts` (the tested functions of its Code nodes), their tests, and optionally the pin-data file `<name>.pin-data.ts` (the items pinned in n8n). The file name is the workflow's stable name: 1 to 64 lowercase letters, digits or dashes.
 - `src/common/`: the files the workflows share, reached through `#common/<name>`, starting with `code()` in `#common/code`, which turns a code file function into a Code node, and `sdkWorkflow()` and `credential()` in `#common/workflow`, which turn an SDK workflow into a workflow file's default export and pick an n8n credential.
 - `boilerlift.lock.json`: written by `lift deploy`, it links each stable name to its n8n id. It is committed with the project: without it, a clone would create copies of the workflows. Never edit it by hand, with one exception: a Migration (step 10 of the [Get-started guide](https://github.com/laurentvandelle/boilerlift/blob/main/docs/get-started.md)) adds the entries of the existing n8n workflows it brings in, `"<name>": { "n8nId": "<id>" }`, under the instance of the target.
-- `.claude/`: the skills (see Skills), and the Claude Code hook in `.claude/hooks/`, wired by `.claude/settings.json`, that enforces the Guarded commands and the `.env` rule below.
+- `.agents/`: the skills in `.agents/skills/` (see Skills), the only copy a person edits; `.agents/scripts/sync-skills.ts`, which writes the copy Claude Code reads in `.claude/skills/`; and the guard hook in `.agents/hooks/` (see Guarded commands), with one adapter per coding agent, wired by `.claude/settings.json`, `.codex/hooks.json`, `.gemini/settings.json` and `.github/hooks/guard.json`.
 - No secret is ever shown or written. Never show an API key, a token or a password in the chat, never write one in a file, and never read or print `.env`: it holds the URL and the API key and is never committed. Commands use it through `.env`. `.env.example` lists the variables, with empty values: read it for their names.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `npm run verify` | Lint (imports and boundaries), type-check, then the tests of `src/` and `.claude/hooks/` |
+| `npm run verify` | Lint (imports and boundaries), type-check, then the tests of `src/` and `.agents/`, which fail while a skill copy is stale |
 | `npm run lint` | ESLint only |
 | `npm run typecheck` | `tsc --noEmit` only |
 | `npm test` | Vitest only |
+| `npm run skills:sync` | Rewrites the skill copies of `.claude/skills/` from `.agents/skills/`: run it after editing a skill |
 
 Run every `lift` command with `--json`: the result is one JSON object on stdout. Read its `exitCode` first, then the rest. Name the target with `-t prod` (or `--target prod`).
 
@@ -51,7 +52,13 @@ A Guarded command changes what runs on n8n, or reaches an instance other than pr
 | `npx lift api` with a method other than `GET` | Writes to n8n |
 | `npx lift api GET` with a target other than prod, or `--all` | Calls an instance other than prod |
 
-In Claude Code, the hook asks the user to approve each Guarded command once more, even after their yes in the chat: that prompt is theirs to answer. Without `--yes`, `publish`, `clean` and `reset` ask a question in a terminal, which an agent cannot answer: always pass `--yes` once the user has agreed.
+The guard hook, `.agents/hooks/guard.ts`, enforces these rules where the agent runs pre-tool hooks:
+
+| Agent | Guarded commands | Reading `.env` |
+| --- | --- | --- |
+| Claude Code, GitHub Copilot (CLI and cloud agent) | The hook asks the user once more, even after their yes in the chat: that prompt is theirs to answer. The cloud agent, with no one to ask, refuses them | Refused by the hook |
+| Codex, Gemini CLI | These rules alone: their hooks cannot ask | Refused by the hook |
+| Cursor, opencode, any other agent | These rules alone | These rules alone | Without `--yes`, `publish`, `clean` and `reset` ask a question in a terminal, which an agent cannot answer: always pass `--yes` once the user has agreed.
 
 ## Exit codes
 
@@ -76,15 +83,13 @@ In Claude Code, the hook asks the user to approve each Guarded command once more
 
 ## Skills
 
-To create or change a workflow, follow [`BOILERLIFT:ship`](.claude/skills/BOILERLIFT:ship/SKILL.md) (`/BOILERLIFT:ship <what the workflow should do>` in Claude Code): interview, mermaid diagram and short summary, the user's **Shared understanding**, files, checks, draft deploy on prod, QA, then publish on a separate yes. It uses:
+The skills live in `.agents/skills/<name>/SKILL.md`. Claude Code, Codex, GitHub Copilot, Gemini CLI and opencode load them as skills (`/boilerlift-ship` in Claude Code). An agent that does not load skills reads the file and follows it:
 
-- [`BOILERLIFT:interviewing`](.claude/skills/BOILERLIFT:interviewing/SKILL.md): an interview on any topic, in rounds of multiple-choice questions, until shared understanding.
-- [`BOILERLIFT:plan`](.claude/skills/BOILERLIFT:plan/SKILL.md): the diagram of the nodes and the short summary of a workflow, in the chat.
-- [`BOILERLIFT:qa`](.claude/skills/BOILERLIFT:qa/SKILL.md): the QA scenarios to run in n8n on the deployed draft.
+- To create or change a workflow, read `.agents/skills/boilerlift-ship/SKILL.md` and follow it: interview, mermaid diagram and short summary, the user's **Shared understanding**, files, checks, draft deploy on prod, QA, then publish on a separate yes. It reads `boilerlift-interviewing` (the interview in rounds of multiple-choice questions), `boilerlift-plan` (the diagram of the nodes and the short summary) and `boilerlift-qa` (the QA scenarios to run in n8n on the draft).
+- To fix a Failed workflow, or when the user says a workflow failed or pastes an n8n workflow or execution link, read `.agents/skills/boilerlift-debug/SKILL.md` and follow it: it finds the managed workflows whose latest execution on prod ended in error, diagnoses the failure, and once the user agrees with the change follows `boilerlift-ship` up to a draft on prod and its QA.
+- To think a plan through with the user, read `.agents/skills/boilerlift-interviewing/SKILL.md` and follow it.
 
-To fix a Failed workflow, follow [`BOILERLIFT:debug`](.claude/skills/BOILERLIFT:debug/SKILL.md) (`/BOILERLIFT:debug [link]` in Claude Code, or when the user says a workflow failed): it finds the managed workflows whose latest execution on prod ended in error, or reads the linked workflow or execution, diagnoses the failure, and once the user agrees with the change follows `BOILERLIFT:ship` up to a draft on prod and its QA.
-
-An agent that does not load `.claude/skills` reads these files directly.
+Edit a skill in `.agents/skills/` only, then run `npm run skills:sync`: never edit `.claude/skills/boilerlift-*`.
 
 ## Routing
 

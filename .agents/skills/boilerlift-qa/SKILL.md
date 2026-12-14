@@ -1,13 +1,13 @@
 ---
-name: "BOILERLIFT:qa"
-description: Writes the three critical QA scenarios a person runs in n8n on a deployed workflow draft, from its decision summary and the workflow files. Scores each candidate path and keeps the three that best show the workflow works, each as numbered steps and an expected result. Can limit the output to the scenarios a fix touches. Does not run them. Use when BOILERLIFT:ship needs the scenarios after a draft deploy or a fix, or when the user invokes /BOILERLIFT:qa.
+name: boilerlift-qa
+description: Writes the three critical QA scenarios a person runs in n8n on a deployed workflow draft, from its decision summary and the workflow files. Scores each candidate path and keeps the three that best show the workflow works, each as numbered steps and an expected result. Can limit the output to the scenarios a fix touches. Does not run them. Use when boilerlift-ship needs the scenarios after a draft deploy or a fix, or when the user invokes /boilerlift-qa.
 ---
 
 Write the three critical QA scenarios for one workflow draft. Do not run them: the user runs them in n8n before publishing, so three sharp paths beat a long list.
 
 ## Input
 
-- The decision summary in this conversation (the `BOILERLIFT:plan` template). It is the source of truth. None in the conversation: stop and say there is nothing to test against.
+- The decision summary in this conversation (the `boilerlift-plan` template). It is the source of truth. None in the conversation: stop and say there is nothing to test against.
 - The workflow file `src/workflows/<name>/<name>.workflow.ts` and the Code node functions of its code file, `<name>.code.ts`.
 - The draft's link in the n8n editor, `<instance>/workflow/<id>`, from the `lift deploy --json` result, when there is one.
 - Optional: a **fix description**, after a fix, to ask only for the scenarios the fix touches.

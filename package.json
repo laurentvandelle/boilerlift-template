@@ -3,7 +3,7 @@
   "type": "module",
   "imports": {
     "#common/*": "./src/common/*.ts",
-    "#hooks/*": "./.claude/hooks/*.ts"
+    "#hooks/*": "./.agents/hooks/*.ts"
   },
   "scripts": {
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
@@ -16,7 +16,8 @@
     "status": "lift status",
     "n8n:publish": "lift publish",
     "creds": "lift creds sync",
-    "clean": "lift clean"
+    "clean": "lift clean",
+    "skills:sync": "node --disable-warning=ExperimentalWarning .agents/scripts/sync-skills.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

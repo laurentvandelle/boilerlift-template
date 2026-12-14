@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command|read_file|read_many_files|grep_search|search_file_content",
+        "hooks": [
+          {
+            "name": "boilerlift-guard",
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning \"$GEMINI_PROJECT_DIR/.agents/hooks/gemini.ts\"",
+            "description": "Blocks reading .env files (.agents/hooks/guard.ts)."
+          }
+        ]
+      }
+    ]
+  }
+}

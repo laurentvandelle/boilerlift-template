@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning \"$(git rev-parse --show-toplevel)/.agents/hooks/codex.ts\"",
+            "statusMessage": "Checking the command against .agents/hooks/guard.ts"
+          }
+        ]
+      }
+    ]
+  }
+}

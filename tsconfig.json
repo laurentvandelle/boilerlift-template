@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["eslint.config.mts", "boilerlift.config.ts", "src/**/*.ts", "credentials/*.ts", ".claude/hooks/**/*.ts"]
+  "include": ["eslint.config.mts", "boilerlift.config.ts", "src/**/*.ts", "credentials/*.ts", ".agents/**/*.ts"]
 }

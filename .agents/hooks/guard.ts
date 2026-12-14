@@ -1,18 +1,28 @@
-// Claude Code PreToolUse hook, wired by .claude/settings.json. Node.js runs this file as it is: it strips the types.
-// It reads the tool call as JSON on stdin and prints a decision as JSON on stdout:
-// - deny: a Read, a Grep or a Bash command that would show a .env file (.env.example is fine);
-// - ask: a Guarded command (AGENTS.md), so Claude Code asks the user before it runs;
-// - nothing: Claude Code's usual permissions decide.
+// The guard of the coding agents' pre-tool hooks: the rules, shared by every agent. Node.js runs these files as they are:
+// it strips the types. Each agent has an adapter next to this file (claude.ts, codex.ts, copilot.ts, gemini.ts), which
+// its hook config runs: it turns the agent's stdin JSON into a ToolCall and the verdict into the agent's stdout JSON.
+// - deny: a file read, a search or a shell command that would show a .env file (.env.example is fine);
+// - ask: a Guarded command (AGENTS.md), so the agent asks the user before it runs;
+// - nothing: the agent's usual permissions decide.
 import { readFileSync, realpathSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export type HookDecision = {
-  hookSpecificOutput: {
-    hookEventName: 'PreToolUse';
-    permissionDecision: 'ask' | 'deny';
-    permissionDecisionReason: string;
-  };
+/** One tool call, whatever the agent: a shell command, a file read, or a search in files. */
+export type ToolCall =
+  | { kind: 'shell'; command: string }
+  | { kind: 'read'; paths: string[] }
+  | { kind: 'search'; paths: string[] };
+
+/** What the guard says about a tool call: ask the user first, or refuse it. */
+export type Verdict = { decision: 'ask' | 'deny'; reason: string };
+
+/** The two ends of one agent's hook format: its stdin JSON to a tool call, and a verdict to its stdout JSON. */
+export type Adapter = {
+  /** The tool call the agent's hook input describes, or `undefined` for a tool the guard does not check. */
+  toCall(input: unknown): ToolCall | undefined;
+  /** The JSON the agent reads on stdout, or `undefined` to print nothing (the agent's own permissions decide). */
+  toOutput(verdict: Verdict): unknown;
 };
 
 /** Commands that print a file they are given, or a part of it. */
@@ -35,36 +45,38 @@ const LIFT_SCRIPTS: Readonly<Record<string, string[]>> = {
   clean: ['clean'],
 };
 
-/** The decision for one tool call, or `undefined` to leave it to Claude Code's permissions. */
-export function guard(input: unknown): HookDecision | undefined {
-  if (!isRecord(input) || !isRecord(input.tool_input)) {
-    return undefined;
+/** The verdict on one tool call, or `undefined` to leave it to the agent's usual permissions. */
+export function guard(call: ToolCall): Verdict | undefined {
+  switch (call.kind) {
+  case 'shell':
+    return guardCommand(call.command);
+  case 'read': {
+    const path = call.paths.find(isEnvFile);
+    return path === undefined ? undefined : deny(`${path} holds secrets: never read a .env file. Read .env.example for the variable names.`);
   }
-  const tool = input.tool_name;
-  const args = input.tool_input;
-  if (tool === 'Read' && typeof args.file_path === 'string' && isEnvFile(args.file_path)) {
-    return deny(`${args.file_path} holds secrets: never read a .env file. Read .env.example for the variable names.`);
+  case 'search':
+    return call.paths.some(isEnvFile) ? deny('A .env file holds secrets: never search it. Read .env.example for the variable names.') : undefined;
   }
-  if (tool === 'Grep' && [args.path, args.glob].some((value) => typeof value === 'string' && isEnvFile(value))) {
-    return deny('A .env file holds secrets: never search it. Read .env.example for the variable names.');
-  }
-  if (tool === 'Bash' && typeof args.command === 'string') {
-    return guardCommand(args.command);
-  }
-  return undefined;
 }
 
-function guardCommand(command: string): HookDecision | undefined {
-  const reasons = segments(command).map(checkSegment);
-  const denied = reasons.find((reason) => reason?.decision === 'deny');
+/** The output of one hook run: the adapter's reading of the input, the verdict, then the adapter's output. */
+export function runAdapter(adapter: Adapter, input: unknown): unknown {
+  const call = adapter.toCall(input);
+  const verdict = call && guard(call);
+  return verdict && adapter.toOutput(verdict);
+}
+
+function guardCommand(command: string): Verdict | undefined {
+  const verdicts = segments(command).map(checkSegment);
+  const denied = verdicts.find((verdict) => verdict?.decision === 'deny');
   if (denied) {
-    return deny(denied.reason);
+    return denied;
   }
-  const asked = reasons.filter((reason) => reason?.decision === 'ask').map((reason) => reason?.reason);
-  return asked.length === 0 ? undefined : ask(asked.join(' '));
+  const asked = verdicts.filter((verdict) => verdict?.decision === 'ask').map((verdict) => verdict?.reason);
+  return asked.length === 0 ? undefined : { decision: 'ask', reason: asked.join(' ') };
 }
 
-type SegmentCheck = { decision: 'ask' | 'deny'; reason: string } | undefined;
+type SegmentCheck = Verdict | undefined;
 
 function checkSegment(words: string[]): SegmentCheck {
   const redirected = words.findIndex((word, index) => word === '<' && isEnvFile(words[index + 1] ?? ''));
@@ -76,8 +88,7 @@ function checkSegment(words: string[]): SegmentCheck {
     return undefined;
   }
   if ((name === 'bash' || name === 'sh' || name === 'zsh') && rest[0] === '-c' && rest[1] !== undefined) {
-    const inner = guardCommand(rest[1]);
-    return inner && { decision: inner.hookSpecificOutput.permissionDecision, reason: inner.hookSpecificOutput.permissionDecisionReason };
+    return guardCommand(rest[1]);
   }
   if (PRINTERS.has(name) && rest.some(isEnvFile)) {
     return { decision: 'deny', reason: 'A .env file holds secrets: never print it. Read .env.example for the variable names.' };
@@ -270,32 +281,37 @@ function segments(command: string): string[][] {
   return result;
 }
 
-function ask(reason: string): HookDecision {
-  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason } };
+function deny(reason: string): Verdict {
+  return { decision: 'deny', reason };
 }
 
-function deny(reason: string): HookDecision {
-  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } };
+/** The value as an object, or `undefined`. */
+export function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+/** The strings among the values, in order. */
+export function strings(...values: unknown[]): string[] {
+  return values.filter((value): value is string => typeof value === 'string');
 }
 
-function main(): void {
+/**
+ * Runs the hook of one agent when its adapter file is the script Node.js was started with, not when a test imports it:
+ * reads the tool call as JSON on stdin and prints the adapter's output as JSON on stdout. Bad input prints nothing.
+ */
+export function runHook(adapter: Adapter, moduleUrl: string): void {
+  // realpath: Node.js resolves symlinks in import.meta.url, not in argv.
+  if (process.argv[1] === undefined || realpathSync(process.argv[1]) !== fileURLToPath(moduleUrl)) {
+    return;
+  }
   let input: unknown;
   try {
     input = JSON.parse(readFileSync(0, 'utf8'));
   } catch {
     return;
   }
-  const decision = guard(input);
-  if (decision) {
-    process.stdout.write(`${JSON.stringify(decision)}\n`);
+  const output = runAdapter(adapter, input);
+  if (output !== undefined) {
+    process.stdout.write(`${JSON.stringify(output)}\n`);
   }
-}
-
-// Run as a script, not imported by a test. realpath: Node.js resolves symlinks in import.meta.url, not in argv.
-if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main();
 }
