@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { guard } from '#hooks/guard';
+import { guard, type ToolCall } from '#hooks/guard';
 
-function bash(command: string): unknown {
-  return { tool_name: 'Bash', tool_input: { command } };
+function bash(command: string): ToolCall {
+  return { kind: 'shell', command };
 }
 
-function decision(input: unknown): string | undefined {
-  return guard(input)?.hookSpecificOutput.permissionDecision;
+function decision(input: ToolCall): string | undefined {
+  return guard(input)?.decision;
 }
 
 describe('guard on lift', () => {
@@ -188,7 +188,7 @@ describe('guard on lift api', () => {
   test('should give the target reason when a GET names another target', () => {
     const input = bash('lift api GET /workflows -t other');
 
-    const result = guard(input)?.hookSpecificOutput.permissionDecisionReason;
+    const result = guard(input)?.reason;
 
     expect(result).toBe('lift api without -t prod is a Guarded command: it may call another n8n instance. Pass -t prod, or run it only after the user says yes in the chat.');
   });
@@ -196,7 +196,7 @@ describe('guard on lift api', () => {
   test('should give the write reason when a write names another target', () => {
     const input = bash('lift api DELETE /workflows/x -t other');
 
-    const result = guard(input)?.hookSpecificOutput.permissionDecisionReason;
+    const result = guard(input)?.reason;
 
     expect(result).toBe('lift api DELETE is a Guarded command: only GET leaves n8n unchanged. Run it only after the user says yes in the chat.');
   });
@@ -235,11 +235,11 @@ describe('guard on .env files', () => {
     expect(results).toEqual([undefined, undefined, undefined]);
   });
 
-  test('should deny the Read and Grep tools on a .env file but not on .env.example', () => {
-    const inputs = [
-      { tool_name: 'Read', tool_input: { file_path: '/project/.env' } },
-      { tool_name: 'Grep', tool_input: { pattern: 'KEY', path: '.env.local' } },
-      { tool_name: 'Read', tool_input: { file_path: '/project/.env.example' } },
+  test('should deny reading or searching a .env file but not .env.example', () => {
+    const inputs: ToolCall[] = [
+      { kind: 'read', paths: ['/project/.env'] },
+      { kind: 'search', paths: ['src', '.env.local'] },
+      { kind: 'read', paths: ['/project/.env.example'] },
     ];
 
     const results = inputs.map(decision);
@@ -247,17 +247,11 @@ describe('guard on .env files', () => {
     expect(results).toEqual(['deny', 'deny', undefined]);
   });
 
-  test('should give the reason to Claude Code in the PreToolUse format', () => {
-    const input = bash('cat .env');
+  test('should name the file it refuses to read', () => {
+    const input: ToolCall = { kind: 'read', paths: ['README.md', '/project/.env'] };
 
     const result = guard(input);
 
-    expect(result).toEqual({
-      hookSpecificOutput: {
-        hookEventName: 'PreToolUse',
-        permissionDecision: 'deny',
-        permissionDecisionReason: 'A .env file holds secrets: never print it. Read .env.example for the variable names.',
-      },
-    });
+    expect(result).toEqual({ decision: 'deny', reason: '/project/.env holds secrets: never read a .env file. Read .env.example for the variable names.' });
   });
 });

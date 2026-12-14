@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.ts\""
+            "command": "node --disable-warning=ExperimentalWarning \"$CLAUDE_PROJECT_DIR/.agents/hooks/claude.ts\""
           }
         ]
       }

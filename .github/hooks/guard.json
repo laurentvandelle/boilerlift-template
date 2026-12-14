@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "matcher": "bash|powershell|view|grep",
+        "bash": "node --disable-warning=ExperimentalWarning .agents/hooks/copilot.ts",
+        "powershell": "node --disable-warning=ExperimentalWarning .agents/hooks/copilot.ts",
+        "cwd": ".",
+        "timeoutSec": 30
+      }
+    ]
+  }
+}
