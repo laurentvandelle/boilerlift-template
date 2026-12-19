@@ -18,6 +18,14 @@ describe('guard on lift', () => {
     expect(result).toBe('ask');
   });
 
+  test('should ask when the command runs smoke tests', () => {
+    const input = bash('npx lift smoke hello -t prod --json --yes');
+
+    const result = decision(input);
+
+    expect(result).toBe('ask');
+  });
+
   test('should ask when clean runs without --dry-run', () => {
     const input = bash('npx lift clean --json --yes -t prod');
 

@@ -158,6 +158,8 @@ function checkLift(args: string[]): SegmentCheck {
     return checkApi(operands[0], targets, all);
   case 'publish':
     return { decision: 'ask', reason: 'lift publish is a Guarded command: it makes drafts the published version. Run it only after the user says yes in the chat.' };
+  case 'smoke':
+    return { decision: 'ask', reason: 'lift smoke is a Guarded command: it creates, publishes and runs a smoke temp workflow on n8n, whose nodes run for real. Run it only after the user says yes in the chat.' };
   case 'clean':
     return args.includes('--dry-run')
       ? undefined
