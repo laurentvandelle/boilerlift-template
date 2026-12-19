@@ -9,7 +9,7 @@ Keep n8n workflows as typed files under version control, and deliver them to one
 ## Modules
 
 - `boilerlift.config.ts`: the targets. Each target names an n8n `url`, an `apiKey` read from the environment, and the `workflows` folder it delivers.
-- `src/workflows/<name>/`: one folder per workflow. `<name>.workflow.ts` is the workflow file, whose file name is the workflow's stable name; `<name>.code.ts` is its code file, the functions of its Code nodes, tested with Vitest in `<name>.code.test.ts`; `<name>.pin-data.ts`, when present, is its pin data, imported by the workflow file. `lift` scans `src/workflows/` recursively.
+- `src/workflows/<name>/`: one folder per workflow. `<name>.workflow.ts` is the workflow file, whose file name is the workflow's stable name; `<name>.code.ts` is its code file, the functions of its Code nodes, tested with Vitest in `<name>.code.test.ts`; `<name>.workflow.smoke.ts` is its smoke file, the smoke test `lift smoke` and `lift publish` run on n8n; `<name>.pin-data.ts`, when present, is its pin data, imported by the workflow file. `lift` scans `src/workflows/` recursively.
 - `src/common/`: the files the workflows share, tested with Vitest. `code.ts` holds `code()` and the types of the code context. `workflow.ts` holds `sdkWorkflow()`, which turns an n8n Workflow SDK builder into the default export of a workflow file, and `credential()`, boilerlift's credential marker typed for an SDK node. `package.json` maps `#common/*` to these files, so Node, TypeScript, ESLint and Vitest all resolve the same specifier.
 - `credentials/<target>.ts`: written by `lift creds sync`, the credentials each target's instance holds.
 - `boilerlift.lock.json`: written by `lift deploy`, the link between each stable name and its n8n id.

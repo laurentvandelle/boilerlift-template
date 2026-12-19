@@ -12,7 +12,7 @@ Rules that hold for the whole run:
 - **Read `AGENTS.md` first.** It holds the commands, the Guarded commands, the exit codes, and the routing to `src/workflows/AGENTS.md` and `src/common/AGENTS.md`. This skill does not repeat them.
 - **Shared understanding is the only go-ahead for the work.** Nothing is written before the user confirms it. It covers writing the workflow and code files, `npm run verify`, `npx lift deploy -t prod --dry-run --json` and the draft `npx lift deploy -t prod --json`. It covers no Guarded command.
 - **Always pass `-t prod`.** Every `lift deploy` of this skill names the target: a deploy without `-t prod` is a Guarded command.
-- **A Guarded command needs a yes in the chat first.** `lift publish`, a real `lift clean` or `lift reset`, a deploy that is not `-t prod`, and a `lift api` write or a `lift api` call that is not on prod: ask the user in the chat, and run it only once they say yes. Claude Code then asks them once more, from the hook in `.claude/hooks/`: that prompt is theirs to approve.
+- **A Guarded command needs a yes in the chat first.** `lift publish`, `lift smoke`, a real `lift clean` or `lift reset`, a deploy that is not `-t prod`, and a `lift api` write or a `lift api` call that is not on prod: ask the user in the chat, and run it only once they say yes. Claude Code then asks them once more, from the hook in `.claude/hooks/`: that prompt is theirs to approve.
 - **No secret, ever.** Never show an API key, a token or a password in the chat, never write one in a file, never read `.env`, and never ask the user to paste a secret. A node reaches a service through an n8n credential, named with `credential('<key>')` of `#common/workflow` (see `npx lift help creds sync`).
 - **Verify and dry-run pass before any deploy.** Never run `lift deploy` without `--dry-run` while either fails.
 - **The diagram and the summary stay in the chat.** Write no plan, spec or notes file for them.
@@ -55,6 +55,7 @@ Follow `src/workflows/AGENTS.md`.
 
 - One folder `src/workflows/<name>/` per workflow, with `<name>.workflow.ts`, an n8n Workflow SDK workflow (`node()`, `trigger()`, `.add()`, `.to()`) default-exported through `sdkWorkflow()` of `#common/workflow`. A changed workflow keeps its file name: the name is its identity on n8n.
 - The JavaScript of each Code node is a named function in the workflow's code file `<name>.code.ts`, spread into the node with `code()`, with its test in `<name>.code.test.ts`. Write the test from the summary's **Edge cases & rules**, one test per rule.
+- Every workflow gets its smoke file `<name>.workflow.smoke.ts`, next to the workflow file, created with it and updated with each change of its output: `defineSmoke({ trigger, input, samples, expected })` from `boilerlift`, as `src/workflows/AGENTS.md` describes. `input` is the example item of the interview's **Inputs**, `expected` the output of the last node (and of any node whose output the summary names), from the **Expected result**. Give a `sample` to every node that sends, writes or calls an outside service, so the smoke test stays inside n8n.
 - A node whose parameters you do not know for sure: do not guess them. Copy them from a workflow already in `src/workflows/`, read them from n8n with `npx lift api GET /workflows/<id> -t prod` (a read, so free), or ask the user to build that one node in the n8n editor and paste its export (⋯ → Download), then carry on: its `type`, `typeVersion` (the SDK's `version`) and `parameters` go into `node()`.
 
 ## 5. Check
@@ -76,7 +77,7 @@ Read `.agents/skills/boilerlift-qa/SKILL.md` and give its scenarios in the chat,
 Then ask: **Publish?**, with two answers: `Publish` (the scenarios pass) and `I need to fix` (something is wrong).
 
 - `I need to fix`: ask what is wrong unless the user already said it. Fix it within the decisions, run steps 5 and 6 again, then give only the QA scenarios the fix touches, and ask again.
-- `Publish`: this is the yes in the chat that a Guarded command needs. Run `npx lift publish -t prod --json --yes`. Where the guard hook runs with an ask (`AGENTS.md`, Guarded commands), the tool asks the user to approve it once more.
+- `Publish`: this is the yes in the chat that a Guarded command needs. Run `npx lift publish -t prod --json --yes`. It runs the smoke test first: a failed one (exit 5) publishes nothing; read its mismatches, fix the workflow or the smoke file, and run steps 5 and 6 again. Where the guard hook runs with an ask (`AGENTS.md`, Guarded commands), the tool asks the user to approve it once more.
 
 ## 8. Reply
 
@@ -85,6 +86,7 @@ End with one line each, and omit a line that has nothing to say:
 ```text
 Workflow: src/workflows/<name>/<name>.workflow.ts (created | changed)
 Code: src/workflows/<name>/<name>.code.ts, tested by <name>.code.test.ts
+Smoke: src/workflows/<name>/<name>.workflow.smoke.ts (created | changed | passed on publish)
 Checks: npm run verify and lift deploy -t prod --dry-run passed
 Draft: <link on n8n> (target prod)
 Published: yes | no, waiting for your go-ahead

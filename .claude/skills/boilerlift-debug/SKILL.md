@@ -111,7 +111,7 @@ Fix lead-enrich: `enrichLead` in `src/workflows/lead-enrich/lead-enrich.code.ts`
 
 ## 6. Fix, check, deploy and QA
 
-Read `.agents/skills/boilerlift-ship/SKILL.md` and follow its steps 4 to 8 for this summary: write the files (with a test for the failed case when the change is in a Code node function), check, deploy the draft on prod, give the QA scenarios, ask **Publish?** and publish only on that separate yes, then reply. Keep the failed case among the QA scenarios, in place of the lowest-scored one when needed, also after a fix: its step 1 opens the failed execution's link and loads its data in the editor with **Debug in editor**, so the user replays the input that failed.
+Read `.agents/skills/boilerlift-ship/SKILL.md` and follow its steps 4 to 8 for this summary: write the files (with a test for the failed case when the change is in a Code node function, and the smoke file updated, or created when the workflow has none), check, deploy the draft on prod, give the QA scenarios, ask **Publish?** and publish only on that separate yes, then reply. Keep the failed case among the QA scenarios, in place of the lowest-scored one when needed, also after a fix: its step 1 opens the failed execution's link and loads its data in the editor with **Debug in editor**, so the user replays the input that failed.
 
 In the reply, add one line before the others:
 

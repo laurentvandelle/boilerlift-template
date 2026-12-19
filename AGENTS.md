@@ -9,7 +9,7 @@ This project holds n8n workflows as typed files and delivers them to n8n instanc
 ## Project
 
 - `boilerlift.config.ts`: the targets. Each one has an n8n `url`, an `apiKey` read from the environment, and a `workflows` folder. The variables of `./.env` are loaded first.
-- `src/workflows/`: one folder per workflow, `src/workflows/<name>/`. It holds the workflow file `<name>.workflow.ts` (built with the n8n Workflow SDK, `@n8n/workflow-sdk`, and default-exported through `sdkWorkflow()`), the code file `<name>.code.ts` (the tested functions of its Code nodes), their tests, and optionally the pin-data file `<name>.pin-data.ts` (the items pinned in n8n). The file name is the workflow's stable name: 1 to 64 lowercase letters, digits or dashes.
+- `src/workflows/`: one folder per workflow, `src/workflows/<name>/`. It holds the workflow file `<name>.workflow.ts` (built with the n8n Workflow SDK, `@n8n/workflow-sdk`, and default-exported through `sdkWorkflow()`), the code file `<name>.code.ts` (the tested functions of its Code nodes), their tests, the smoke file `<name>.workflow.smoke.ts` (the smoke test `lift smoke` and `lift publish` run on n8n), and optionally the pin-data file `<name>.pin-data.ts` (the items pinned in n8n). The file name is the workflow's stable name: 1 to 64 lowercase letters, digits or dashes.
 - `src/common/`: the files the workflows share, reached through `#common/<name>`, starting with `code()` in `#common/code`, which turns a code file function into a Code node, and `sdkWorkflow()` and `credential()` in `#common/workflow`, which turn an SDK workflow into a workflow file's default export and pick an n8n credential.
 - `boilerlift.lock.json`: written by `lift deploy`, it links each stable name to its n8n id. It is committed with the project: without it, a clone would create copies of the workflows. Never edit it by hand, with one exception: a Migration (step 10 of the [Get-started guide](https://github.com/laurentvandelle/boilerlift/blob/main/docs/get-started.md)) adds the entries of the existing n8n workflows it brings in, `"<name>": { "n8nId": "<id>" }`, under the instance of the target.
 - `.agents/`: the skills in `.agents/skills/` (see Skills), the only copy a person edits; `.agents/scripts/sync-skills.ts`, which writes the copy Claude Code reads in `.claude/skills/`; and the guard hook in `.agents/hooks/` (see Guarded commands), with one adapter per coding agent, wired by `.claude/settings.json`, `.codex/hooks.json`, `.gemini/settings.json` and `.github/hooks/guard.json`.
@@ -33,6 +33,7 @@ Run every `lift` command with `--json`: the result is one JSON object on stdout.
 | `npx lift status -t prod --json` | Shows where each workflow stands on the target, and the next step |
 | `npx lift deploy -t prod --dry-run --json` | Checks every workflow file and shows what deploy would do; writes nothing |
 | `npx lift deploy -t prod --json` | Delivers the workflows to prod as drafts; publishes nothing |
+| `npx lift smoke <name> -t prod --json --yes` | Runs the smoke test of a workflow on a smoke temp workflow built from the local file, and checks its output; never touches the draft or the published version. A Guarded command |
 | `npx lift creds sync -t prod --json` | Writes the credentials of the instance to `credentials/prod.ts`, and reports the ones the workflows miss |
 | `npx lift clean -t prod --dry-run --json` | Lists the workflows removed from the project that clean would archive; changes nothing |
 | `npx lift reset -t prod --dry-run --json` | Lists every workflow deployed on the target that reset would archive; changes nothing |
@@ -45,7 +46,8 @@ A Guarded command changes what runs on n8n, or reaches an instance other than pr
 
 | Guarded command | Why |
 | --- | --- |
-| `npx lift publish -t prod --json --yes` | Makes the deployed drafts the published version: they run on their triggers |
+| `npx lift publish -t prod --json --yes` | Runs the smoke tests of the drafts, then makes them the published version: they run on their triggers |
+| `npx lift smoke -t prod --json --yes` (any `lift smoke`) | Creates, publishes and runs a smoke temp workflow on n8n: every node without a sample runs for real |
 | `npx lift clean -t prod --json --yes` (any `lift clean` without `--dry-run`) | Archives, or with `--delete` deletes, the workflows removed from the project |
 | `npx lift reset -t prod --json --yes` (any `lift reset` without `--dry-run`) | Archives, or with `--delete` deletes, every workflow deployed on the target |
 | `lift deploy` without an explicit `-t prod`: no target, another target, or `--all` | Writes drafts to an instance other than prod |
@@ -58,7 +60,7 @@ The guard hook, `.agents/hooks/guard.ts`, enforces these rules where the agent r
 | --- | --- | --- |
 | Claude Code, GitHub Copilot (CLI and cloud agent) | The hook asks the user once more, even after their yes in the chat: that prompt is theirs to answer. The cloud agent, with no one to ask, refuses them | Refused by the hook |
 | Codex, Gemini CLI | These rules alone: their hooks cannot ask | Refused by the hook |
-| Cursor, opencode, any other agent | These rules alone | These rules alone | Without `--yes`, `publish`, `clean` and `reset` ask a question in a terminal, which an agent cannot answer: always pass `--yes` once the user has agreed.
+| Cursor, opencode, any other agent | These rules alone | These rules alone | Without `--yes`, `publish`, `smoke`, `clean` and `reset` ask a question in a terminal, which an agent cannot answer: always pass `--yes` once the user has agreed.
 
 ## Exit codes
 
@@ -79,7 +81,7 @@ The guard hook, `.agents/hooks/guard.ts`, enforces these rules where the agent r
 
 ## Details
 
-`npx lift help <command>` prints the options and exit codes of one command. Each command is documented on GitHub: `https://github.com/laurentvandelle/boilerlift/blob/main/docs/commands/<name>.md`, where `<name>` is `ping`, `status`, `deploy`, `publish`, `clean`, `reset`, `creds` or `init`.
+`npx lift help <command>` prints the options and exit codes of one command. Each command is documented on GitHub: `https://github.com/laurentvandelle/boilerlift/blob/main/docs/commands/<name>.md`, where `<name>` is `ping`, `status`, `deploy`, `smoke`, `publish`, `clean`, `reset`, `creds` or `init`.
 
 ## Skills
 
