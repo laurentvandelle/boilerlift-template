@@ -23,7 +23,7 @@
     "@eslint/js": "^10.0.1",
     "@n8n/workflow-sdk": "^1.5.3",
     "@types/node": "^24.0.0",
-    "boilerlift": "^0.6.0",
+    "boilerlift": "^0.6.1",
     "eslint": "^10.14.0",
     "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-boundaries": "^7.4.2",
