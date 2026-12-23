@@ -2,8 +2,7 @@
 // Built with the n8n Workflow SDK: node() and trigger() describe the nodes, .add() and .to() connect them, and
 // sdkWorkflow() adds the pin data and settings. The SDK sets the node ids and lays the nodes out.
 import { node, trigger, workflow } from '@n8n/workflow-sdk';
-import { code } from '#common/code';
-import { sdkWorkflow } from '#common/workflow';
+import { code, sdkWorkflow } from '#common/workflow';
 import { sayHello } from './hello.code.ts';
 import pinData from './hello.pin-data.ts';
 

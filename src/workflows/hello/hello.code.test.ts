@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { AllItemsContext, Item } from '#common/code';
+import type { AllItemsContext, Item } from '#common/workflow';
 import { sayHello } from './hello.code.ts';
 
 function allItems(items: Item[]): AllItemsContext {

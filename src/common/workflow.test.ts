@@ -1,7 +1,7 @@
 import { node, trigger, workflow, type WorkflowBuilder } from '@n8n/workflow-sdk';
-import { credential as boilerliftCredential } from 'boilerlift';
+import { code as boilerliftCode, credential as boilerliftCredential } from 'boilerlift';
 import { describe, expect, test } from 'vitest';
-import { credential, sdkWorkflow } from './workflow.ts';
+import { type AllItemsContext, code, credential, type EachItemContext, type Item, sdkWorkflow } from './workflow.ts';
 
 function aTrigger(name = 'Start') {
   return trigger({ type: 'n8n-nodes-base.manualTrigger', version: 1, config: { name, parameters: {} } });
@@ -14,6 +14,35 @@ function aNode(name: string, config: Record<string, unknown> = {}) {
 function aWorkflow(): WorkflowBuilder {
   return workflow('test', 'Test').add(aTrigger()).to(aNode('Next'));
 }
+
+function tagAll({ $input }: AllItemsContext): Item[] {
+  return $input.all();
+}
+
+function tagOne({ $json, crypto }: EachItemContext & { crypto: { randomUUID(): string } }): Item {
+  return { json: { ...$json, id: crypto.randomUUID() } };
+}
+
+describe('code', () => {
+  test('should give the parameters of boilerlift when the function runs once for all items', () => {
+    const parameters = code(tagAll);
+
+    expect(parameters).toEqual(boilerliftCode(tagAll));
+  });
+
+  test('should pass the mode and the modules to boilerlift when the options give them', () => {
+    const parameters = code(tagOne, { mode: 'each', modules: { crypto: 'crypto' } });
+
+    expect(parameters).toEqual(boilerliftCode(tagOne, { mode: 'each', modules: { crypto: 'crypto' } }));
+  });
+
+  test('should refuse the call in the type check when a module of the context is not named', () => {
+    // @ts-expect-error -- the context of tagOne adds crypto, so modules is required.
+    const parameters = code(tagOne, { mode: 'each' });
+
+    expect(parameters.jsCode).not.toContain('require(');
+  });
+});
 
 describe('sdkWorkflow', () => {
   test('should take the name and the node names of the builder when it converts it', () => {

@@ -46,7 +46,7 @@ export default tseslint.config(
   },
   {
     // A workflow file is built with the n8n Workflow SDK and exported through sdkWorkflow() of #common/workflow.
-    // Code nodes come from code() of #common/code: the SDK's runOnceForAllItems / runOnceForEachItem read a function's
+    // Code nodes come from code() of #common/workflow, not boilerlift's: the SDK's runOnceForAllItems / runOnceForEachItem read a function's
     // source with regular expressions and break on named functions, destructured parameters and stripped types.
     files: ['src/workflows/**/*.workflow.ts'],
     rules: {
@@ -58,7 +58,12 @@ export default tseslint.config(
             {
               name: '@n8n/workflow-sdk',
               importNames: ['runOnceForAllItems', 'runOnceForEachItem'],
-              message: 'Build a Code node with code() of #common/code: parameters: { ...code(fn) }.',
+              message: 'Build a Code node with code() of #common/workflow: parameters: { ...code(fn) }.',
+            },
+            {
+              name: 'boilerlift',
+              importNames: ['code'],
+              message: 'Build a Code node with code() of #common/workflow: parameters: { ...code(fn) }.',
             },
             {
               name: 'boilerlift',
