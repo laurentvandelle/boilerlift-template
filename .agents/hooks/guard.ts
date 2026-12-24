@@ -45,6 +45,15 @@ const LIFT_SCRIPTS: Readonly<Record<string, string[]>> = {
   clean: ['clean'],
 };
 
+/** The npm scripts of package.json that run Vitest, so `npm test -- <args>` is checked as `vitest run <args>`. */
+const VITEST_SCRIPTS: Readonly<Record<string, string[]>> = {
+  test: ['run'],
+  'test:workflows': ['run', '--config', 'vitest.workflows.config.ts'],
+};
+
+/** The Vitest config that leaves the workflow tests out. Vitest reads it by default, from the project root. */
+const OFFLINE_VITEST_CONFIG = 'vitest.config.ts';
+
 /** The verdict on one tool call, or `undefined` to leave it to the agent's usual permissions. */
 export function guard(call: ToolCall): Verdict | undefined {
   switch (call.kind) {
@@ -93,8 +102,12 @@ function checkSegment(words: string[]): SegmentCheck {
   if (PRINTERS.has(name) && rest.some(isEnvFile)) {
     return { decision: 'deny', reason: 'A .env file holds secrets: never print it. Read .env.example for the variable names.' };
   }
-  const lift = liftArgs(name, rest);
-  return lift && checkLift(lift);
+  const lift = toolArgs(['lift', 'boilerlift'], LIFT_SCRIPTS, name, rest);
+  if (lift) {
+    return checkLift(lift);
+  }
+  const vitest = toolArgs(['vitest'], VITEST_SCRIPTS, name, rest);
+  return vitest && checkVitest(vitest);
 }
 
 /** The words of the command once the variables set before it (`A=1 cmd`), the wrappers and the path are dropped. */
@@ -114,27 +127,33 @@ function unwrap(words: string[]): string[] {
   return name === undefined ? [] : [basename(name), ...args];
 }
 
-/** The arguments given to lift (`lift`, `boilerlift`, `npx lift`, `npm exec lift`, `npm run deploy`), or `undefined`. */
-function liftArgs(name: string, args: string[]): string[] | undefined {
-  if (name === 'lift' || name === 'boilerlift') {
+/**
+ * The arguments given to a tool, called by one of its `bins` (`lift`, `npx lift`, `npm exec lift`) or by one of the npm
+ * `scripts` that run it (`npm run deploy`), or `undefined` when the command runs something else.
+ */
+function toolArgs(bins: string[], scripts: Readonly<Record<string, string[]>>, name: string, args: string[]): string[] | undefined {
+  if (bins.includes(name)) {
     return args;
   }
   if (name === 'npx' || name === 'pnpx' || name === 'bunx' || ((name === 'npm' || name === 'pnpm') && (args[0] === 'exec' || args[0] === 'x'))) {
     const after = name === 'npm' || name === 'pnpm' ? args.slice(1) : args;
     const index = after.findIndex((word) => !word.startsWith('-'));
     const bin = after[index];
-    if (bin === 'lift' || bin === 'boilerlift') {
+    if (bin !== undefined && bins.includes(bin)) {
       return after.slice(index + 1).filter((word) => word !== '--');
     }
     return undefined;
   }
   const script = npmScript(name, args);
-  const mapped = script && LIFT_SCRIPTS[script.name];
+  const mapped = script && scripts[script.name];
   return mapped ? [...mapped, ...script.args] : undefined;
 }
 
-/** `npm run <name> -- <args>` (or `npm run-script`, `pnpm run`, `yarn`), or `undefined`. */
+/** `npm run <name> -- <args>` (or `npm run-script`, `pnpm run`, `yarn`, `npm test`), or `undefined`. */
 function npmScript(name: string, args: string[]): { name: string; args: string[] } | undefined {
+  if ((name === 'npm' || name === 'pnpm') && ['test', 't', 'tst'].includes(args[0] ?? '')) {
+    return { name: 'test', args: args.slice(1).filter((word) => word !== '--') };
+  }
   const runs = (name === 'npm' || name === 'pnpm' || name === 'yarn' || name === 'bun') && (args[0] === 'run' || args[0] === 'run-script');
   const words = runs ? args.slice(1) : name === 'yarn' ? args : undefined;
   if (!words) {
@@ -168,13 +187,41 @@ function checkLift(args: string[]): SegmentCheck {
     return args.includes('--dry-run')
       ? undefined
       : { decision: 'ask', reason: 'lift reset without --dry-run is a Guarded command: it archives or deletes every workflow deployed on the target. Run it only after the user says yes in the chat.' };
-  case 'deploy':
-    return !all && targets.length > 0 && targets.every((target) => target === 'prod')
-      ? undefined
-      : { decision: 'ask', reason: 'lift deploy without -t prod is a Guarded command: it may write to another n8n instance. Pass -t prod, or run it only after the user says yes in the chat.' };
+  case 'deploy': {
+    const reasons: string[] = [];
+    if (all || targets.length === 0 || targets.some((target) => target !== 'prod')) {
+      reasons.push('lift deploy without -t prod is a Guarded command: it may write to another n8n instance. Pass -t prod, or run it only after the user says yes in the chat.');
+    }
+    if (args.includes('--skip-node-check') && !args.includes('--dry-run')) {
+      reasons.push('lift deploy --skip-node-check is a Guarded command: it delivers workflows without checking that n8n has their nodes. Run it only after the user says yes in the chat.');
+    }
+    return reasons.length === 0 ? undefined : { decision: 'ask', reason: reasons.join(' ') };
+  }
   default:
     return undefined;
   }
+}
+
+/**
+ * A Vitest run: free with the default config, which leaves the workflow tests out, and Guarded when it may run them: it
+ * names a workflow test file, another config, no config, or another root (where Vitest looks for the config).
+ */
+function checkVitest(args: string[]): SegmentCheck {
+  if (args.includes('-h') || args.includes('--help')) {
+    return undefined;
+  }
+  const mayRunWorkflows = args.some((word, index) => {
+    if (word === '-c' || word === '--config') {
+      return basename(args[index + 1] ?? '') !== OFFLINE_VITEST_CONFIG;
+    }
+    if (word.startsWith('-c=') || word.startsWith('--config=')) {
+      return basename(word.slice(word.indexOf('=') + 1)) !== OFFLINE_VITEST_CONFIG;
+    }
+    return word === '--no-config' || word === '-r' || /^(-r=|--root(=|$))/.test(word) || word.includes('.workflow.test');
+  });
+  return mayRunWorkflows
+    ? { decision: 'ask', reason: 'Running workflow tests is a Guarded command: each one runs its workflow for real on n8n, except the nodes with a mock. Run it only after the user says yes in the chat.' }
+    : undefined;
 }
 
 /** The command name, the words after it that are not options, and the target options, before or after it. */
