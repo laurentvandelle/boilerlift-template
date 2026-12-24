@@ -13,7 +13,7 @@
 - A pin-data file imports no value: `import type` is fine. `npm run lint` rejects the rest.
 - A pin-data file is committed: fake data only, never a secret, a token or personal data.
 - A smoke file is committed too: fake data only, never a secret, a token or personal data. It imports `defineSmoke` and `expect` from `boilerlift` only.
-- Never let a smoke test reach a real person or a real system by accident: give a `sample` to every node that sends a message, writes data or calls an outside API, unless the user asked for that node to run in the smoke test.
+- Never let a smoke test reach a real person or a real system by accident: give a mock to every node that sends a message, writes data or calls an outside API, unless the user asked for that node to run in the smoke test.
 
 ## Shape
 
@@ -30,7 +30,7 @@
 - The pin-data file, when the workflow has pins, is a default export of node name → pinned items, typed with `satisfies Record<string, unknown[]>`: `export default { 'Webhook': [{ json: { id: 1 } }] } satisfies Record<string, unknown[]>;`. The workflow file imports it explicitly, `import pinData from './<name>.pin-data.ts'`, then passes it to `sdkWorkflow(builder, { pinData })`.
 - No pin-data file: the workflow passes no `pinData`, and deploy keeps the pins already set by hand in n8n. An empty pin-data file (`{}`) clears them on the next deploy.
 - A pin-data key that is not a node name fails the dry-run on that workflow. The type check does not catch it, since the file is typed `Record<string, unknown[]>`: run `npx lift deploy -t prod --dry-run --json` after each change of the file.
-- The smoke file, `<name>.workflow.smoke.ts`, default-exports `defineSmoke({ trigger, input, samples, expected })` from `boilerlift`: `trigger` is the name of the trigger node the run starts from, `input` the items that trigger outputs (their `json`, in the shape the real trigger gives), `samples` the output of each node that must not run, and `expected` the output each named node must give. List only the fields the workflow sets; a field whose value cannot be known (a random id, a date) takes a matcher of `expect` from `boilerlift` (`expect.any(String)`, `expect.stringMatching(/…/)`…). Every key is a node name of the workflow. `before` and `after` smoke hooks run on this machine around the run: write one only when the user asks for it. See `hello/hello.workflow.smoke.ts`.
+- The smoke file, `<name>.workflow.smoke.ts`, default-exports `defineSmoke({ trigger, input, mocks, expected })` from `boilerlift`: `trigger` is the name of the trigger node the run starts from, `input` the items that trigger outputs (their `json`, in the shape the real trigger gives), `mocks` the output of each node that must not run, and `expected` the output each named node must give. List only the fields the workflow sets; a field whose value cannot be known (a random id, a date) takes a matcher of `expect` from `boilerlift` (`expect.any(String)`, `expect.stringMatching(/…/)`…). Every key is a node name of the workflow. `before` and `after` smoke hooks run on this machine around the run: write one only when the user asks for it. See `hello/hello.workflow.smoke.ts`.
 - Only erasable TypeScript: no `enum`, no `namespace`. Node strips the types when `lift` loads the workflow, and `code()` turns what is left into `jsCode`.
 - A workflow file is plain TypeScript that Node runs, not SDK code that n8n parses: it imports, and the language limits of the SDK's reference (no import, no arrow function…) do not apply to it.
 
