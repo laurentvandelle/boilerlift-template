@@ -13,11 +13,12 @@
 - A pin-data file imports no value: `import type` is fine. `npm run lint` rejects the rest.
 - A pin-data file is committed: fake data only, never a secret, a token or personal data.
 - A smoke file is committed too: fake data only, never a secret, a token or personal data. It imports `defineSmoke` and `expect` from `boilerlift` only.
-- Never let a smoke test reach a real person or a real system by accident: give a mock to every node that sends a message, writes data or calls an outside API, unless the user asked for that node to run in the smoke test.
+- A workflow test file is committed too: fake data only, never a secret, a token or personal data.
+- Never let a smoke test or a workflow test reach a real person or a real system by accident: give a mock to every node that sends a message, writes data or calls an outside API, unless the user asked for that node to run in the test.
 
 ## Shape
 
-- One folder per workflow: `src/workflows/<name>/`, holding `<name>.workflow.ts`, `<name>.code.ts`, `<name>.code.test.ts` and `<name>.workflow.smoke.ts`, and optionally `<name>.pin-data.ts`. Every workflow has a smoke file: create it with the workflow.
+- One folder per workflow: `src/workflows/<name>/`, holding `<name>.workflow.ts`, `<name>.code.ts`, `<name>.code.test.ts` and `<name>.workflow.smoke.ts`, and optionally `<name>.workflow.test.ts` and `<name>.pin-data.ts`. Every workflow has a smoke file: create it with the workflow. A workflow test never replaces it.
 - `<name>` is 1 to 64 lowercase letters, digits or dashes. The workflow file default-exports `sdkWorkflow(builder, { pinData, settings })` of `#common/workflow`, where `builder` is an n8n Workflow SDK workflow (`@n8n/workflow-sdk`): `export default sdkWorkflow(workflow('<name>', 'Title').add(start).to(next), { pinData, settings: { executionOrder: 'v1' } });`. No `.json` workflow file.
 - Each node is a `const` built with the SDK's `node()` or `trigger()`, `{ type, version, config: { name, parameters } }`, and every other n8n node field (`credentials`, `onError`, `webhookId`…) goes in `config`. Every node needs a unique `config.name`: connections, pin data and `$('Node')` refer to nodes by name.
 - No `id` and no `position` in `config`: the SDK sets the ids (new ones at each deploy) and lays the nodes out (`toJSON({ tidyUp: true })`).
@@ -31,6 +32,8 @@
 - No pin-data file: the workflow passes no `pinData`, and deploy keeps the pins already set by hand in n8n. An empty pin-data file (`{}`) clears them on the next deploy.
 - A pin-data key that is not a node name fails the dry-run on that workflow. The type check does not catch it, since the file is typed `Record<string, unknown[]>`: run `npx lift deploy -t prod --dry-run --json` after each change of the file.
 - The smoke file, `<name>.workflow.smoke.ts`, default-exports `defineSmoke({ trigger, input, mocks, expected })` from `boilerlift`: `trigger` is the name of the trigger node the run starts from, `input` the items that trigger outputs (their `json`, in the shape the real trigger gives), `mocks` the output of each node that must not run, and `expected` the output each named node must give. List only the fields the workflow sets; a field whose value cannot be known (a random id, a date) takes a matcher of `expect` from `boilerlift` (`expect.any(String)`, `expect.stringMatching(/…/)`…). Every key is a node name of the workflow. `before` and `after` smoke hooks run on this machine around the run: write one only when the user asks for it. See `hello/hello.workflow.smoke.ts`.
+- The workflow test file, `<name>.workflow.test.ts`, is for the cases the one smoke test misses: a branch, an error, an edge input. It imports the workflow with `./<name>.workflow.ts` and runs it with `runTemporaryWorkflow(workflow, { target: 'prod', trigger, input, mocks, timeout })` from `boilerlift/testing`, where `trigger`, `input` and `mocks` are as in the smoke file. The call returns the run, a failed one too: check `run.status`, `run.error?.node`, and `run.nodes['<node>']?.output`. It throws only when no run finished.
+- `timeout` of `runTemporaryWorkflow` is in seconds, the timeout of a Vitest test in milliseconds. Set both, the Vitest one well above the run's, which leaves time to create and remove the temporary workflow: `60` and `120_000`. See `hello/hello.workflow.test.ts`.
 - Only erasable TypeScript: no `enum`, no `namespace`. Node strips the types when `lift` loads the workflow, and `code()` turns what is left into `jsCode`.
 - A workflow file is plain TypeScript that Node runs, not SDK code that n8n parses: it imports, and the language limits of the SDK's reference (no import, no arrow function…) do not apply to it.
 
@@ -41,7 +44,8 @@ A workflow brought in by a Migration becomes `src/workflows/<name>/<name>.workfl
 ## Tests
 
 - `<name>.code.test.ts` tests each function of the code file, run by `npm test` (Vitest). It calls the function with a fake context, and passes the real module or a fake for each module. Read `docs/testing.md` first.
-- `<name>.workflow.smoke.ts` is the smoke test of the whole workflow on n8n: `npx lift smoke <name> -t prod --json --yes` runs it, and `npx lift publish` runs it before it publishes. Both are Guarded commands (root `AGENTS.md`): the agent writes the smoke file, and runs it only after the user's yes. Update its `expected` with each change of what the workflow outputs.
+- `<name>.workflow.smoke.ts` is the smoke test of the whole workflow on n8n: `npx lift smoke --id <id> -t prod --json --yes` runs it, once the workflow has an id in `boilerlift.lock.json`, and `npx lift publish` runs it before it publishes. Both are Guarded commands (root `AGENTS.md`): the agent writes the smoke file, and runs it only after the user's yes. Update its `expected` with each change of what the workflow outputs.
+- `<name>.workflow.test.ts` runs the workflow on n8n with `npm run test:workflows -- workflows/<name>/`, a Guarded command too. It needs no deploy: each call builds a temporary workflow from the local file, then removes it. `npm run verify` lints and type-checks the file, and never runs it.
 - `npx lift deploy -t prod --dry-run --json` checks every workflow file and writes nothing. Run it after each change.
 
 ## Example
