@@ -5,5 +5,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['src/workflows/**/*.workflow.test.ts'],
+    // In milliseconds. Above the 300 seconds runTemporaryWorkflow waits by default, so a test sets no timeout: Vitest's
+    // own default, 5 seconds, would stop a test before n8n answers and could leave its temporary workflow behind.
+    testTimeout: 360_000,
   },
 });

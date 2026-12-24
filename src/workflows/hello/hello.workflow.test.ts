@@ -5,19 +5,14 @@ import { runTemporaryWorkflow } from 'boilerlift/testing';
 import { describe, expect, test } from 'vitest';
 import hello from './hello.workflow.ts';
 
-// The maximum wait for the run is in seconds, the timeout of a Vitest test in milliseconds.
-const RUN_TIMEOUT_S = 60;
-const TEST_TIMEOUT_MS = 120_000;
-
 describe('hello workflow', () => {
-  test('should greet each item when the workflow runs', { timeout: TEST_TIMEOUT_MS }, async () => {
+  test('should greet each item when the workflow runs', async () => {
     const input = [{ name: 'Ada' }, { name: 'Grace' }];
 
     const run = await runTemporaryWorkflow(hello, {
       target: 'prod',
       trigger: 'When clicking ‘Execute workflow’',
       input,
-      timeout: RUN_TIMEOUT_S,
     });
 
     expect(run.error).toBeUndefined();
@@ -27,7 +22,7 @@ describe('hello workflow', () => {
     ]);
   });
 
-  test('should output the mock when Say hello is replaced by one', { timeout: TEST_TIMEOUT_MS }, async () => {
+  test('should output the mock when Say hello is replaced by one', async () => {
     const mocks = { 'Say hello': [{ message: 'Hello from the mock' }] };
 
     const run = await runTemporaryWorkflow(hello, {
@@ -35,7 +30,6 @@ describe('hello workflow', () => {
       trigger: 'When clicking ‘Execute workflow’',
       input: [{ name: 'Ada' }],
       mocks,
-      timeout: RUN_TIMEOUT_S,
     });
 
     expect(run.error).toBeUndefined();
