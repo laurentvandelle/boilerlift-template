@@ -19,7 +19,7 @@ describe('guard on lift', () => {
   });
 
   test('should ask when the command runs smoke tests', () => {
-    const input = bash('npx lift smoke hello -t prod --json --yes');
+    const input = bash('npx lift smoke --id 8f2kLq0a -t prod --json --yes');
 
     const result = decision(input);
 
@@ -64,6 +64,31 @@ describe('guard on lift', () => {
     const results = inputs.map((command) => decision(bash(command)));
 
     expect(results).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  test('should ask when deploy skips the node check', () => {
+    const inputs = ['npx lift deploy -t prod --skip-node-check --json', 'npm run deploy -- -t prod --skip-node-check'];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(['ask', 'ask']);
+  });
+
+  test('should let deploy skip the node check when it is a dry run on prod', () => {
+    const input = bash('npx lift deploy -t prod --dry-run --skip-node-check --json');
+
+    const result = decision(input);
+
+    expect(result).toBeUndefined();
+  });
+
+  test('should give both reasons when deploy skips the node check on another target', () => {
+    const input = bash('npx lift deploy -t dev --skip-node-check');
+
+    const result = guard(input)?.reason;
+
+    expect(result).toContain('without -t prod');
+    expect(result).toContain('--skip-node-check');
   });
 
   test('should ask when deploy names no target', () => {
@@ -112,6 +137,63 @@ describe('guard on lift', () => {
     const result = decision(input);
 
     expect(result).toBeUndefined();
+  });
+});
+
+describe('guard on workflow tests', () => {
+  test('should ask when the npm script runs them', () => {
+    const inputs = ['npm run test:workflows', 'npm run test:workflows -- hello', 'npm run verify && npm run test:workflows', 'pnpm run test:workflows', 'yarn test:workflows'];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(['ask', 'ask', 'ask', 'ask', 'ask']);
+  });
+
+  test('should ask when Vitest names their config', () => {
+    const inputs = [
+      'npx vitest run --config vitest.workflows.config.ts',
+      'vitest --config=./vitest.workflows.config.ts',
+      'npm exec -- vitest run -c vitest.workflows.config.ts',
+      './node_modules/.bin/vitest run -c=vitest.workflows.config.ts',
+      'npm test -- --config vitest.workflows.config.ts',
+    ];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(['ask', 'ask', 'ask', 'ask', 'ask']);
+  });
+
+  test('should ask when Vitest names a workflow test file', () => {
+    const inputs = ['npx vitest run src/workflows/hello/hello.workflow.test.ts', 'npm test -- hello.workflow.test.ts', 'npm run test -- hello.workflow.test.ts'];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(['ask', 'ask', 'ask']);
+  });
+
+  test('should ask when Vitest runs without the config that leaves them out', () => {
+    const inputs = ['npx vitest run --no-config', 'npx vitest run --config other.config.ts', 'npx vitest run --root src', 'npx vitest run --root=src', 'npx vitest run -r src'];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(['ask', 'ask', 'ask', 'ask', 'ask']);
+  });
+
+  test('should let the offline tests run', () => {
+    const inputs = [
+      'npm test',
+      'npm run test',
+      'npm run verify',
+      'npx vitest run',
+      'npx vitest run .agents/hooks/guard.test.ts',
+      'npm test -- src/workflows/hello/hello.code.test.ts',
+      'npx vitest run --config vitest.config.ts',
+      'npx vitest --help',
+    ];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(inputs.map(() => undefined));
   });
 });
 

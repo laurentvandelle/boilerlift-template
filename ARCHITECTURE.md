@@ -9,8 +9,9 @@ Keep n8n workflows as typed files under version control, and deliver them to one
 ## Modules
 
 - `boilerlift.config.ts`: the targets. Each target names an n8n `url`, an `apiKey` read from the environment, and the `workflows` folder it delivers.
-- `src/workflows/<name>/`: one folder per workflow. `<name>.workflow.ts` is the workflow file, whose file name is the workflow's stable name; `<name>.code.ts` is its code file, the functions of its Code nodes, tested with Vitest in `<name>.code.test.ts`; `<name>.workflow.smoke.ts` is its smoke file, the smoke test `lift smoke` and `lift publish` run on n8n; `<name>.pin-data.ts`, when present, is its pin data, imported by the workflow file. `lift` scans `src/workflows/` recursively.
+- `src/workflows/<name>/`: one folder per workflow. `<name>.workflow.ts` is the workflow file, whose file name is the workflow's stable name; `<name>.code.ts` is its code file, the functions of its Code nodes, tested with Vitest in `<name>.code.test.ts`; `<name>.workflow.smoke.ts` is its smoke file, the smoke test `lift smoke` and `lift publish` run on n8n; `<name>.workflow.test.ts`, when present, is its workflow test file, more cases run on n8n through `runTemporaryWorkflow` of `boilerlift/testing`; `<name>.pin-data.ts`, when present, is its pin data, imported by the workflow file. `lift` scans `src/workflows/` recursively.
 - `src/common/`: the files the workflows share, tested with Vitest. `workflow.ts` holds `sdkWorkflow()`, which turns an n8n Workflow SDK builder into the default export of a workflow file, `credential()`, boilerlift's credential marker typed for an SDK node, and `code()`, a wrapper of boilerlift's `code()`, with the types of the code context. `package.json` maps `#common/*` to these files, so Node, TypeScript, ESLint and Vitest all resolve the same specifier.
+- `vitest.config.ts` and `vitest.workflows.config.ts`: the two test runs. The first, Vitest's default, is `npm test`: every test but the workflow tests, with no n8n, so `npm run verify` passes on a fresh project. The second is `npm run test:workflows`: the workflow tests only, on n8n.
 - `credentials/<target>.ts`: written by `lift creds sync`, the credentials each target's instance holds.
 - `boilerlift.lock.json`: written by `lift deploy`, the link between each stable name and its n8n id.
 - `.agents/`: the Agent kit, shared by every coding agent. `skills/` holds the `boilerlift-*` skills in the Agent Skills format, the only copy a person edits. `scripts/sync-skills.ts` (`npm run skills:sync`) writes the copy of each skill an agent that does not read `.agents/skills` needs: today Claude Code, in `.claude/skills/`; its test fails `npm run verify` while a copy is stale. `hooks/guard.ts` holds the rules of the pre-tool hooks: ask the user before each Guarded command, block reading `.env`. Each agent's adapter next to it (`claude.ts`, `codex.ts`, `copilot.ts`, `gemini.ts`) turns that agent's hook input into a tool call and the verdict into its hook output; `package.json` maps `#hooks/*` to these files for the tests. See `docs/adr/0001-generated-skill-copies.md`.
@@ -18,7 +19,7 @@ Keep n8n workflows as typed files under version control, and deliver them to one
 
 ## Boundaries
 
-A workflow file imports from `@n8n/workflow-sdk`, from `src/common` through `#common/*`, and from its own folder with `./`: no relative import leaves a workflow folder. A code file imports no value at all, only types: its functions' source text runs inside n8n. Only tests import `vitest`. Nothing imports a workflow file: `lift` loads them. `npm run lint` enforces these with `eslint-plugin-boundaries`, `no-restricted-syntax` and `no-restricted-imports`, which also keeps `defineWorkflow`, boilerlift's `credential` and `code`, and the SDK's `runOnceForAllItems` / `runOnceForEachItem` out of workflow files.
+A workflow file imports from `@n8n/workflow-sdk`, from `src/common` through `#common/*`, and from its own folder with `./`: no relative import leaves a workflow folder. A code file imports no value at all, only types: its functions' source text runs inside n8n. Only tests import `vitest`. Only a workflow test imports a workflow file, its own: otherwise `lift` loads them. `npm run lint` enforces these with `eslint-plugin-boundaries`, `no-restricted-syntax` and `no-restricted-imports`, which also keeps `defineWorkflow`, boilerlift's `credential` and `code`, and the SDK's `runOnceForAllItems` / `runOnceForEachItem` out of workflow files.
 
 ## Runtime
 
@@ -28,4 +29,4 @@ Node.js runs the hook adapters of `.agents/hooks/` and `.agents/scripts/sync-ski
 
 ## Out of scope
 
-Running workflows. n8n runs them; this project only defines and delivers them.
+Running workflows. n8n runs them, in smoke tests and workflow tests too; this project only defines, tests and delivers them.

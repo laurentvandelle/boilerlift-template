@@ -38,6 +38,10 @@ Mocks belong to the last row only: mocking the repository's own code tests the m
 - **Use small builders.** Build test data with builders that hold sensible defaults and take overrides (`anOrder().withLine(…).build()`), so each test states only the values it is about. Large JSON fixtures copied from test to test hide those values, and the copies drift apart.
 - **Keep tests short and alike.** Use the same shape, the same builders and the same stand-ins across the suite.
 
+## Tests that run on n8n
+
+`npm test` runs on this machine only. A `*.workflow.test.ts` file runs its workflow on n8n, through `npm run test:workflows`: it keeps the title and the three blocks above, and `src/workflows/AGENTS.md` holds its other rules. Prefer a test of the code file when it can show the same behaviour: it is faster, and nothing runs for real.
+
 ## From story to test
 
 Each acceptance criterion of a story becomes one test, named after the criterion. The criteria are then checked on every run, not once at review.
