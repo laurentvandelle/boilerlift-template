@@ -49,7 +49,7 @@ The `<name>.code.ts` next to a workflow file: one named function per Code node o
 The `<name>.pin-data.ts` next to a workflow file: a default export of node name → pinned items, imported by the workflow file as its `pinData`. Optional: without it, deploy keeps the pins set by hand in n8n.
 
 **Smoke file**:
-The `<name>.workflow.smoke.ts` next to a workflow file: the smoke test of that workflow, `defineSmoke({ trigger, input, samples, expected })` from `boilerlift`. `lift smoke`, and `lift publish` before it publishes, run it on a smoke temp workflow built from the local file and check the output of the nodes it names. Every workflow has one.
+The `<name>.workflow.smoke.ts` next to a workflow file: the smoke test of that workflow, `defineSmoke({ trigger, input, mocks, expected })` from `boilerlift`. `lift smoke`, and `lift publish` before it publishes, run it on a smoke temp workflow built from the local file and check the output of the nodes it names. Every workflow has one.
 
 **Code context**:
 The single argument of a code file function: what n8n gives a Code node (`$input`, `$json` for each item, `$('Node')`, `$now`, `$today`, `DateTime`) and the modules the workflow names. A test passes a fake one.

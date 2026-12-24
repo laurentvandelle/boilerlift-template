@@ -47,7 +47,7 @@ A Guarded command changes what runs on n8n, or reaches an instance other than pr
 | Guarded command | Why |
 | --- | --- |
 | `npx lift publish -t prod --json --yes` | Runs the smoke tests of the drafts, then makes them the published version: they run on their triggers |
-| `npx lift smoke -t prod --json --yes` (any `lift smoke`) | Creates, publishes and runs a smoke temp workflow on n8n: every node without a sample runs for real |
+| `npx lift smoke -t prod --json --yes` (any `lift smoke`) | Creates, publishes and runs a smoke temp workflow on n8n: every node without a mock runs for real |
 | `npx lift clean -t prod --json --yes` (any `lift clean` without `--dry-run`) | Archives, or with `--delete` deletes, the workflows removed from the project |
 | `npx lift reset -t prod --json --yes` (any `lift reset` without `--dry-run`) | Archives, or with `--delete` deletes, every workflow deployed on the target |
 | `lift deploy` without an explicit `-t prod`: no target, another target, or `--all` | Writes drafts to an instance other than prod |
