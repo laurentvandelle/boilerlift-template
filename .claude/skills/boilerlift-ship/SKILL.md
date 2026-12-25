@@ -5,12 +5,12 @@ description: "Takes one n8n workflow request from idea to a draft on the prod ta
 
 Take one workflow request from interview to a draft on the `prod` target that the user tests. Everything happens in this session and in this folder: no git, no branch, no pull request.
 
-The user does three things: answer the interview, confirm **Shared understanding**, and run the QA in n8n. Publishing is a fourth, separate decision.
+The user does three things: answer the interview (and create in n8n the credentials it finds missing), confirm **Shared understanding**, and run the QA in n8n. Publishing is a fourth, separate decision.
 
 Rules that hold for the whole run:
 
 - **Read `AGENTS.md` first.** It holds the commands, the Guarded commands, the exit codes, and the routing to `src/workflows/AGENTS.md` and `src/common/AGENTS.md`. This skill does not repeat them.
-- **Shared understanding is the only go-ahead for the work.** Nothing is written before the user confirms it. It covers writing the workflow and code files, `npm run verify`, `npx lift deploy -t prod --dry-run --json` and the draft `npx lift deploy -t prod --json`. It covers no Guarded command.
+- **Shared understanding is the only go-ahead for the work.** Nothing is written before the user confirms it, with one exception: `credentials/prod.ts`, the file `lift creds sync` generates during the interview. It covers writing the workflow and code files, `npm run verify`, `npx lift deploy -t prod --dry-run --json` and the draft `npx lift deploy -t prod --json`. It covers no Guarded command.
 - **Always pass `-t prod`.** Every `lift deploy` of this skill names the target: a deploy without `-t prod` is a Guarded command.
 - **A Guarded command needs a yes in the chat first.** `lift publish`, `lift smoke`, `npm run test:workflows`, a real `lift clean` or `lift reset`, a deploy that is not `-t prod` or has `--skip-node-check`, and a `lift api` write or a `lift api` call that is not on prod: ask the user in the chat, and run it only once they say yes. Claude Code then asks them once more, from the hook in `.agents/hooks/`: that prompt is theirs to approve.
 - **No secret, ever.** Never show an API key, a token or a password in the chat, never write one in a file, never read `.env`, and never ask the user to paste a secret. A node reaches a service through an n8n credential, named with `credential('<key>')` of `#common/workflow` (see `npx lift help creds sync`).
@@ -26,7 +26,7 @@ Read what the request touches before the interview, so you ask only what the fil
 - `boilerlift.config.ts`: the targets.
 - `src/workflows/`: a workflow the request changes, or one that already does something close. Reuse its node types and `typeVersion`s.
 - The code files (`src/workflows/<name>/<name>.code.ts`): the Code node functions already there.
-- `credentials/prod.ts`, when it exists: the credentials the prod instance already holds. When it is missing and the workflow needs a credential, run `npx lift creds sync -t prod --json` (it only reads the instance).
+- The credentials of the prod instance, when the request already shows that the workflow needs one: run the sync of **Settle the credentials** (step 2) now.
 
 ## 2. Interview
 
@@ -34,12 +34,42 @@ Read `.agents/skills/boilerlift-interviewing/SKILL.md` and follow its rounds, wi
 
 - **Trigger**: what starts the workflow (a manual click, a schedule, a webhook, an event of a service), and how often.
 - **Inputs**: the data it receives, and an example of one item.
-- **Services & credentials**: each service it reaches, and the n8n credential it uses, by its key in `credentials/prod.ts`. A credential is created in n8n by the user: never ask for the secret itself.
+- **Services & credentials**: each service it reaches, how it authenticates there, and the n8n credential it uses, settled as **Settle the credentials** says.
 - **Expected result**: what it produces, writes or sends, and where, with an example; and what happens when a service fails or there is nothing to do.
 
 Also settle the steps between them, which of them need a Code node, and the stable name (the file name, 1 to 64 lowercase letters, digits or dashes) and the title in n8n.
 
-When no question is left, go to step 3.
+When no question is left and every credential is settled, go to step 3.
+
+### Settle the credentials
+
+A workflow that needs no credential skips this part: no sync, no question.
+
+**Sync.** As soon as you know the workflow needs a credential, run `npx lift creds sync -t prod --json`, even when `credentials/prod.ts` exists: it can be stale. It only reads the instance. Keep the `credentials` of the result (`key`, `name`, `type`, `id`) as the baseline, and its `url`. Exit 8 still returns the list, so continue. A `missing` key of the workflow being changed is one more credential to settle here. For one of another workflow, say in one line which workflow and which credential, and that the deploy will stop while it is missing, because lift checks all the workflows together. Any other failure: follow the exit codes of `AGENTS.md`.
+
+**Ask, one question per service**, once its authentication mode is known, because that mode gives the credential type its node accepts:
+
+- The options are the credentials of a compatible type, by their name in n8n, the best first with `(Recommended)`, then `Create a new one`. Four options at most: with more than three compatible credentials, offer the three most relevant and say that another one can be given by its name through Other.
+- Ask even when only one is compatible. This wins over the skip rule of `boilerlift-interviewing`: a credential in the list does not settle which one to use. Skip the question only when the user already named an existing compatible credential, or the workflow being changed already uses one for this service.
+- No compatible credential: do not ask, go straight to the creation.
+- Never offer to do it later: the deploy is blocked while a credential is missing.
+
+**Create.** Only the user creates a credential, and types its secret in n8n only. Once each service has its answer, send one message for all the credentials to create, then wait for the user to say it is done:
+
+- the link `<url>/home/credentials/create`, with the `url` of the sync and no doubled `/`;
+- for each credential, the type to pick in the window n8n opens, by its name in n8n: the link does not preselect it;
+- the name is free, but must differ from every existing one by more than case, accents or punctuation: keys come from names, so a duplicate can shift the existing keys and point another workflow to the wrong credential.
+
+**After "done"**, sync again and compare the `id`s with the previous list. For each credential to create:
+
+- One new credential of the right type: use it, and announce its name.
+- Several: ask which one.
+- None: say so, give the link again and wait.
+- A new one of another type only: report it, then ask whether to use it (only when the node accepts that type) or to create another.
+
+After every sync, read again, by `id`, the key of each credential already chosen. When an existing `id` got another key because of a duplicate name, ask the user to rename the new credential in n8n, then sync again.
+
+The summary and the workflow use the `key` the last sync returned, never one guessed from a name.
 
 ## 3. Show the diagram and the summary
 
@@ -63,7 +93,16 @@ Follow `src/workflows/AGENTS.md`.
 
 Run `npm run verify`, then `npx lift deploy -t prod --dry-run --json`. Read the result as `AGENTS.md` says: `exitCode` first, then each failed workflow.
 
-Fix the files and run both again until both pass. A failure only the user can fix (an unreachable instance, a rejected API key, a missing credential): stop, tell the user what to do in one sentence, using the next step `AGENTS.md` gives for that exit code, and wait.
+Fix the files and run both again until both pass. A failure only the user can fix (an unreachable instance, a rejected API key): stop, tell the user what to do in one sentence, using the next step `AGENTS.md` gives for that exit code, and wait.
+
+Exit 8 (a credential is missing on the instance): a stale `credentials/prod.ts` or a credential renamed in n8n is enough to cause it, so sync before asking for anything.
+
+1. Note the `id` that `credentials/prod.ts` gives the missing key, if any, then run `npx lift creds sync -t prod --json`. Its list is the baseline when the interview left none.
+2. The key is no longer in `missing`: run this step's checks again.
+3. The noted `id` is in the list under another key: the credential was renamed. Use its new key in the workflow file, then run the checks again.
+4. Otherwise, settle it as **Settle the credentials** (step 2) says, from its question on, then run the checks again.
+
+When the missing key belongs to another workflow, tell the user which one, and change its file only on their yes.
 
 Exit 16 (n8n lacks a node the workflow uses): fix the type or version when it is wrong in the file. Otherwise name each missing node and its package to the user, and wait until they installed it. Never add `--skip-node-check` on your own: only the user can say the node is there, and a deploy with it needs their yes.
 
@@ -73,7 +112,7 @@ When the workflow has a workflow test file, new or not, ask once both pass: **Ru
 
 Run `npx lift deploy -t prod --json`. It delivers drafts on prod and publishes nothing. Read `exitCode`, then each entry of `results`. A draft opens in the n8n editor at `<instance>/workflow/<id>`, from the `instance` of the result and the `id` of its entry.
 
-Exit 8 (a credential is missing on the instance): tell the user which credential to create in n8n, then run `npx lift creds sync -t prod --json` and step 5 again once they say it is done.
+Exit 8 (a credential went missing since the dry-run): follow the exit 8 of step 5, then deploy again.
 
 ## 7. QA
 
