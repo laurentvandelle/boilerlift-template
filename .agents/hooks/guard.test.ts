@@ -142,7 +142,7 @@ describe('guard on lift', () => {
 
 describe('guard on workflow tests', () => {
   test('should ask when the npm script runs them', () => {
-    const inputs = ['npm run test:workflows', 'npm run test:workflows -- hello', 'npm run verify && npm run test:workflows', 'pnpm run test:workflows', 'yarn test:workflows'];
+    const inputs = ['npm run test:workflows', 'npm run test:workflows -- lead-intake', 'npm run verify && npm run test:workflows', 'pnpm run test:workflows', 'yarn test:workflows'];
 
     const results = inputs.map((command) => decision(bash(command)));
 
@@ -164,7 +164,7 @@ describe('guard on workflow tests', () => {
   });
 
   test('should ask when Vitest names a workflow test file', () => {
-    const inputs = ['npx vitest run src/workflows/hello/hello.workflow.test.ts', 'npm test -- hello.workflow.test.ts', 'npm run test -- hello.workflow.test.ts'];
+    const inputs = ['npx vitest run src/workflows/lead-intake/lead-intake.workflow.test.ts', 'npm test -- lead-intake.workflow.test.ts', 'npm run test -- lead-intake.workflow.test.ts'];
 
     const results = inputs.map((command) => decision(bash(command)));
 
@@ -186,7 +186,7 @@ describe('guard on workflow tests', () => {
       'npm run verify',
       'npx vitest run',
       'npx vitest run .agents/hooks/guard.test.ts',
-      'npm test -- src/workflows/hello/hello.code.test.ts',
+      'npm test -- src/workflows/lead-intake/lead-intake.code.test.ts',
       'npx vitest run --config vitest.config.ts',
       'npx vitest --help',
     ];

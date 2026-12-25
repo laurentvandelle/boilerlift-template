@@ -30,7 +30,7 @@ export type {
 
 /**
  * boilerlift's `code(fn, options)`: the parameters of a Code node that runs the named function `fn`, spread into the
- * node config: `parameters: { ...code(sayHello) }`, or `code(fn, { mode: 'each' })` to run once for each item. Every
+ * node config: `parameters: { ...code(qualifyLead) }`, or `code(fn, { mode: 'each' })` to run once for each item. Every
  * workflow of the project goes through it: adapt it here. The cast gives callers both overloads of boilerlift's
  * `code()`, which check `fn` and `options`; the wrapper only passes them on.
  */
