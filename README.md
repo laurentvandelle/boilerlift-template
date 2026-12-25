@@ -27,7 +27,7 @@ The skills live in `.agents/skills/` and work in Claude Code, Codex, GitHub Copi
 ## Tests
 
 - `npm run verify` lints, type-checks and runs the tests that need no n8n.
-- `npm run test:workflows` runs the workflow tests (`<name>.workflow.test.ts`) on your n8n instance, with the URL and API key of `.env`. Every node without a mock runs for real. See [Test a workflow from your own tests](https://github.com/laurentvandelle/boilerlift/blob/main/docs/temporary-workflow-tests.md) and the example, `src/workflows/hello/hello.workflow.test.ts`.
+- `npm run test:workflows` runs the workflow tests (`<name>.workflow.test.ts`) on your n8n instance, with the URL and API key of `.env`. Every node without a mock runs for real. See [Test a workflow from your own tests](https://github.com/laurentvandelle/boilerlift/blob/main/docs/temporary-workflow-tests.md) and the example, `src/workflows/lead-intake/lead-intake.workflow.test.ts`.
 
 ## Files
 
