@@ -4,7 +4,7 @@
 
 - Never write a secret in a workflow file or a code file: no API key, token or password. Reference an n8n credential instead.
 - Never rename a workflow file to change its title: the file name is its stable name, and a new name is a new workflow on n8n. Change `name` inside the file instead. Moving it to another folder keeps its stable name.
-- Never edit `boilerlift.lock.json` by hand, except in a Migration: the rule is in the root `AGENTS.md` (Project).
+- Never edit `boilerlift.lock.json` by hand, except in a Migration or a merge conflict: the rule is in the root `AGENTS.md` (Project).
 - Never write a Code node's `jsCode` by hand: every Code node, a migrated one included, is built with `code()` from `#common/workflow`, never from `boilerlift`. Never use the SDK's `runOnceForAllItems` or `runOnceForEachItem`: they read the function's source with regular expressions and break on named functions, destructured parameters and stripped types. `npm run lint` rejects these imports.
 - Never write a workflow as raw n8n JSON (`defineWorkflow({ nodes, connections })`): every workflow file is built with the n8n Workflow SDK. `npm run lint` rejects importing `defineWorkflow` in a workflow file.
 - A code file imports no value: no package, no Node module, not even `src/common`. `import type` is fine. `npm run lint` rejects the rest.

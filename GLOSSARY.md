@@ -85,6 +85,10 @@ Make the deployed drafts live on n8n.
 **Clean**:
 Archive on n8n the workflows removed from the project.
 
+**Workspace**:
+The temporary place where `boilerlift-ship` and `boilerlift-debug` work: a branch `boilerlift/<name>` in a git worktree next to the project folder, one at a time, removed once the work is saved or cancelled.
+_Avoid_: worktree or branch, in front of the user, who hears "the work".
+
 **Failed workflow**:
 A managed workflow whose latest execution on the prod target ended in error, whatever its mode (manual, trigger, webhook…). A workflow with no execution is not failed.
 _Avoid_: broken workflow, erroring workflow.

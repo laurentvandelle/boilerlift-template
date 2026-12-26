@@ -8,7 +8,7 @@ Turn the decisions already settled in this conversation into a diagram and a sho
 Rules:
 
 - **Settled decisions only.** Each line comes from the user's answers or from the project files. Anything you would have to guess goes under **Open assumptions**, never in another section.
-- **The template is strict.** `boilerlift-ship` builds from it and `boilerlift-qa` tests against it: keep the headings, their names and their order. Drop a section that would be empty, but never **Diagram**, **Goal** or **Nodes**.
+- **The template is strict.** `boilerlift-ship` builds from it: keep the headings, their names and their order. Drop a section that would be empty, but never **Diagram**, **Goal** or **Nodes**.
 - **Short.** One decision per bullet, concrete enough to check on the deployed workflow. The whole summary fits on one screen.
 - **The diagram is the nodes.** One mermaid box per node of **Nodes**, with the same name, and one arrow per connection. Label an arrow when the node branches (`true`, `false`, `error`). Quote a label that holds punctuation: `A["Every day at 8:00"]`.
 - **No secret.** Name each credential by its key, never by its value.
