@@ -86,7 +86,7 @@ Make the deployed drafts live on n8n.
 Archive on n8n the workflows removed from the project.
 
 **Workspace**:
-The temporary place where `boilerlift-ship` and `boilerlift-debug` work: a branch `boilerlift/<name>` in a git worktree next to the project folder, one at a time, removed once the work is saved or cancelled.
+The temporary place where `boilerlift-ship`, `boilerlift-debug` and `boilerlift-upgrade` work: a branch `boilerlift/<name>` in a git worktree next to the project folder, one at a time, removed once the work is saved or cancelled.
 _Avoid_: worktree or branch, in front of the user, who hears "the work".
 
 **Failed workflow**:
