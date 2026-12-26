@@ -17,10 +17,10 @@ Developer, or no AI agent? See the [manual install](https://github.com/laurentva
 
 ## Skills
 
-- `/boilerlift-ship <what the workflow should do>`: takes a workflow request from interview to a draft on prod, with the QA scenarios to run in n8n. Publishes only on a separate yes.
-- `/boilerlift-debug [link]`: finds the workflows whose latest execution failed on prod, diagnoses the failure and fixes it up to a draft on prod.
+- `/boilerlift-ship <what the workflow should do>`: takes a workflow request from interview to a draft on prod, in a temporary workspace next to the project. You then go live, save without going live, ask for a correction, or cancel everything.
+- `/boilerlift-debug [link]`: finds the workflows whose latest execution failed on prod, diagnoses the failure and fixes it the same way.
 
-`boilerlift-ship` relies on `boilerlift-interviewing` (the interview in multiple-choice rounds), `boilerlift-plan` (the mermaid diagram and short summary of the nodes) and `boilerlift-qa` (the three QA scenarios to run on the draft).
+`boilerlift-ship` relies on `boilerlift-interviewing` (the interview in multiple-choice rounds) and `boilerlift-plan` (the mermaid diagram and short summary of the nodes).
 
 The skills live in `.agents/skills/` and work in Claude Code, Codex, GitHub Copilot, Gemini CLI and opencode; any other agent follows them through `AGENTS.md`. Edit them there, then run `npm run skills:sync` to update the copy Claude Code reads in `.claude/skills/`. They were named `BOILERLIFT:ship`, `BOILERLIFT:debug`… before: the new names follow the [Agent Skills](https://agentskills.io) format, and the old ones are gone.
 

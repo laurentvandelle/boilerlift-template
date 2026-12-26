@@ -1,26 +1,28 @@
 ---
 name: boilerlift-debug
-description: "Finds the Failed workflows of this project on the prod target (a managed workflow whose latest execution ended in error), or takes the n8n link of one workflow or execution, reads the failed execution, diagnoses the cause, and once the user agrees with the diagnosis and the change fixes the workflow file, then follows boilerlift-ship's steps up to a draft on prod and its QA scenarios. Publishes only on a separate yes. Use when the user invokes /boilerlift-debug [link], says a workflow failed, errored, crashed, broke or stopped working on n8n, asks why an execution is red or in error, or only pastes an n8n workflow or execution link, in any language. For a new workflow, or a change that fixes no failed execution, use /boilerlift-ship instead."
+description: "Finds the Failed workflows of this project on the prod target (a managed workflow whose latest execution ended in error), or takes the n8n link of one workflow or execution, reads the failed execution, diagnoses the cause, and once the user agrees with the diagnosis and the change fixes the workflow file in a temporary workspace, then follows boilerlift-ship's steps: draft on prod, report in plain words, and the user's choice to go live, save without going live, correct or cancel. Use when the user invokes /boilerlift-debug [link], says a workflow failed, errored, crashed, broke or stopped working on n8n, asks why an execution is red or in error, or only pastes an n8n workflow or execution link, in any language. For a new workflow, or a change that fixes no failed execution, use /boilerlift-ship instead."
 ---
 
-Take one Failed workflow from its failed execution to a fixed draft on the `prod` target that the user tests. Everything happens in this session and in this folder: no git, no branch, no pull request.
+Take one Failed workflow from its failed execution to a fix the user validates. Everything happens in this session, and the fix is made in the temporary workspace of `boilerlift-ship`. No pull request.
 
 A **Failed workflow** is a managed workflow whose latest execution on prod ended in error, whatever its mode (manual, trigger, webhook…). A workflow with no execution is not failed.
 
-The user does three things: pick the workflow when there are several, agree with the diagnosis and the change, and run the QA in n8n. Publishing is a fourth, separate decision.
+The user does three things: pick the workflow when there are several, agree with the diagnosis and the change, and choose what happens to the fix.
 
 Rules that hold for the whole run:
 
 - **Read `AGENTS.md` first.** It holds the commands, the Guarded commands, the exit codes, the secret rules, and the routing to `src/workflows/AGENTS.md` and `src/common/AGENTS.md`. This skill does not repeat them.
+- **Speak as `boilerlift-ship` does**: read the rules at the top of `.agents/skills/boilerlift-ship/SKILL.md`. The user's language, no git or tooling jargon, and each question with `AskUserQuestion` when it exists, the recommended answer first.
 - **Prod only, and only the workflows of this project**, because prod is where published workflows run and leave executions, and a workflow outside `boilerlift.lock.json` has no file here to fix. Every `lift` command of this skill passes `-t prod`.
-- **Steps 1 to 4 only read, and end either at step 5 or with a report to the user.** They run `npx lift status -t prod --json` and `npx lift api GET … -t prod`, which change nothing, so a wrong diagnosis costs nothing.
-- **The user's agreement is the only go-ahead for a change**, because the cause of a failure is a guess until the user confirms it. No workflow or code file changes before the user answers `Fix it` (step 5). That answer covers what `boilerlift-ship` does from its step 4 to its draft deploy, the redeploys of its fix loop, and no Guarded command.
+- **Steps 1 to 4 only read, and end either at step 5 or with a report to the user.** Past the saving the user agrees to in step 1, they run `npx lift status -t prod --json` and `npx lift api GET … -t prod`, which change nothing, so a wrong diagnosis costs nothing.
+- **The user's agreement is the only go-ahead for a change**, because the cause of a failure is a guess until the user confirms it. No workspace is created and no workflow or code file changes before the user answers `Fix it` (step 5). That answer stands for the `C'est parti` of `boilerlift-ship`: it covers the workspace, the files, the checks, the draft deploys, and no Guarded command.
 - **Quote only what explains the error.** An execution holds the data a service sent back, which can carry personal data or tokens.
-- **No one to answer** (a headless or scheduled run): where a step asks which failure to take, take the newest and note it; run steps 1 to 4, give the diagnosis and the proposed change as the report, note that no one agreed, and change and deploy nothing.
-- **Fixed and free.** The commands, the link forms, the questions and the reply line are fixed. How deep to read `runData`, and the wording of the diagnosis, are yours.
-- Ask each question as `boilerlift-ship` does: with `AskUserQuestion` when it exists, the recommended answer first.
+- **No one to answer** (a headless or scheduled run): where a step asks which failure to take, take the newest and note it; skip the questions of **Look at the project**, saving and cancelling nothing; run steps 1 to 4, give the diagnosis and the proposed change as the report, note that no one agreed, and change and deploy nothing.
+- **Fixed and free.** The commands, the link forms and the questions are fixed. How deep to read `runData`, and the wording of the diagnosis, are yours.
 
 ## 1. Read the project on prod
+
+First follow **Look at the project** of `.agents/skills/boilerlift-ship/SKILL.md`: a work still open, or changes not saved yet, are settled before the diagnosis reads the files.
 
 Run `npx lift status -t prod --json` and read `exitCode` first. Anything other than 0: give the next step `AGENTS.md`'s exit code table names, and stop. An exit 8 (a credential the instance does not have) is often the cause itself: say so.
 
@@ -69,7 +71,7 @@ Read the failed execution in full (`/executions/<execId>?includeData=true`), unl
 
 No `data` (n8n did not save the execution data) or no `runData` (the trigger itself failed): work from the error and `workflowData` alone, and say so in the diagnosis.
 
-Read the local workflow file (`path` from step 1), the Code node functions of its code file (`<name>.code.ts`, in the same folder), and, for a credential error, the key that node passes to `credential()` in `credentials/prod.ts`. When that file is missing, say so and judge the key from `workflowData`: `lift creds sync` writes a file, so it waits for step 6.
+Read the local workflow file (`path` from step 1), the Code node functions of its code file (`<name>.code.ts`, in the same folder), and, for a credential error, the key that node passes to `credential()` in `credentials/prod.ts`. When that file is missing, say so and judge the key from `workflowData`: `lift creds sync` writes a file, so it waits for the workspace of step 6.
 
 ## 4. Diagnose
 
@@ -88,7 +90,7 @@ Sort the cause:
 
 First run `npx lift status -t prod --json` again: other workflows that are `missing`, `archived` or `differs` will go out with the draft deploy, so name them under **Open assumptions**.
 
-Then write the change as a decision summary in the `boilerlift-plan` template (read `.agents/skills/boilerlift-plan/SKILL.md`), because `boilerlift-ship` builds from it and `boilerlift-qa` tests against it. Keep every heading and every Scope bullet of the template:
+Then write the change as a decision summary in the `boilerlift-plan` template (read `.agents/skills/boilerlift-plan/SKILL.md`), because `boilerlift-ship` builds from it. Keep every heading and every Scope bullet of the template:
 
 - **Goal**: `Fix <stableName>: <cause in one sentence>.`
 - **Scope**: the template's bullets, read from the workflow file and the execution. The `Workflow` bullet gives the file at `path`, and adds the failed execution's link, `<prod url>/workflow/<id>/executions/<execId>`.
@@ -109,18 +111,14 @@ Fix lead-enrich: `enrichLead` in `src/workflows/lead-enrich/lead-enrich.code.ts`
 - A lead with a contact keeps its email as today.
 ```
 
-## 6. Fix, check, deploy and QA
+## 6. Fix, report and final choice
 
-Read `.agents/skills/boilerlift-ship/SKILL.md` and follow its steps 4 to 8 for this summary: write the files (with a test for the failed case, see below, and the smoke file updated, or created when the workflow has none), check, deploy the draft on prod, give the QA scenarios, ask **Publish?** and publish only on that separate yes, then reply. Keep the failed case among the QA scenarios, in place of the lowest-scored one when needed, also after a fix: its step 1 opens the failed execution's link and loads its data in the editor with **Debug in editor**, so the user replays the input that failed.
+Follow `.agents/skills/boilerlift-ship/SKILL.md` for this summary, from **Open the workspace** to **End the work**, with these additions:
 
-The test for the failed case goes in the code test file `<name>.code.test.ts` when the change is in a Code node function. Add a workflow test that reproduces the failure to `<name>.workflow.test.ts` only when no code test can, because the failure involves nodes or connections (an expression, a parameter, a branch). Rewrite the input that failed with fake data, and run it on the yes `boilerlift-ship` asks for in its step 5.
-
-In the reply, add one line before the others:
-
-```text
-Failure: <stableName>, execution <execId> (<startedAt>): <cause in one sentence>
-```
+- **Open the workspace**: its name is the `<stableName>` of the Failed workflow.
+- **Write the files**: add a test for the failed case, and update the smoke file, or create it when the workflow has none. The test goes in the code test file `<name>.code.test.ts` when the change is in a Code node function. Add a workflow test that reproduces the failure to `<name>.workflow.test.ts` only when no code test can, because the failure involves nodes or connections (an expression, a parameter, a branch). Rewrite the input that failed with fake data. It runs on the yes that **Check** asks for.
+- **Report and final choice**: the first line of the first report says which workflow failed, when, and why, in one plain sentence. Every report, a correction's included, also says how to replay the case that failed: open the failed execution, `<prod url>/workflow/<id>/executions/<execId>`, click **Debug in editor**, which loads its data in the draft, then **Execute workflow**. Say what replaying does for real, when a node sends or writes something.
 
 ## 7. Next Failed workflow
 
-After a scan with several Failed workflows, once the reply is written, ask **Fix the next one?**, naming it, recommending `Fix it`. On yes, go back to step 2's link checks with it, then step 3.
+After a scan with several Failed workflows, once the work is ended, ask **Fix the next one?**, naming it, recommending `Fix it`. On yes, go back to **A link: read it** of step 2 with it, then step 3.
