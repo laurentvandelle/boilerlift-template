@@ -41,7 +41,7 @@ From step 4 to the end of the work, `<workspace>` is the `folder` that `start` g
 
 Run `node .agents/scripts/workspace.ts start --dry-run`, before anything else.
 
-**`open` is not null.** `Un travail est déjà en cours : [nom].`, with two answers: resume it (recommended), or cancel everything. Only one work can be open, because a deploy sends every workflow of its folder: two would overwrite each other on n8n.
+**`open` is not null.** `Un travail est déjà en cours : [nom].`, with two answers: resume it (recommended), or cancel everything. Only one work can be open, because a deploy sends every workflow of its folder: two would overwrite each other on n8n. When its name starts with `upgrade-`, it is an upgrade of Boilerlift: resume or cancel it as **Resume** and **Cancel** of `.agents/skills/boilerlift-upgrade/SKILL.md` say, not as below.
 
 - Resume: run `start <name>` with its name, read what the workspace changed since its `base` (`git -C "<workspace>" status --short`, `git -C "<workspace>" diff <base>`), finish what is missing, then go on from step 6. Its report covers the whole work. Once that work is over, come back to the request of this session, if it is another one.
 - Cancel everything: follow **Cancel everything** (step 9), its confirmation included, then go on here.

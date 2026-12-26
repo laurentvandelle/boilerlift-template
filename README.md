@@ -19,6 +19,7 @@ Developer, or no AI agent? See the [manual install](https://github.com/laurentva
 
 - `/boilerlift-ship <what the workflow should do>`: takes a workflow request from interview to a draft on prod, in a temporary workspace next to the project. You then go live, save without going live, ask for a correction, or cancel everything.
 - `/boilerlift-debug [link]`: finds the workflows whose latest execution failed on prod, diagnoses the failure and fixes it the same way.
+- `/boilerlift-upgrade [version]`: brings the project to the latest version of Boilerlift, or to the one you name. It keeps what you changed, asks only about real choices, and never touches your live workflows.
 
 `boilerlift-ship` relies on `boilerlift-interviewing` (the interview in multiple-choice rounds) and `boilerlift-plan` (the mermaid diagram and short summary of the nodes).
 

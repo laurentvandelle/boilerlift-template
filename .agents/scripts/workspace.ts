@@ -1,4 +1,4 @@
-// The git work of the boilerlift-ship and boilerlift-debug skills, run from the project folder:
+// The git work of the boilerlift-ship, boilerlift-debug and boilerlift-upgrade skills, run from the project folder:
 //   node .agents/scripts/workspace.ts start <name> | start --dry-run
 //   node .agents/scripts/workspace.ts finish [--dry-run]
 //   node .agents/scripts/workspace.ts cancel [--dry-run | --restore-files]
@@ -11,7 +11,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The git config key, on the branch of a workspace, that marks it and holds the branch it started from. `git branch -D` drops it. */
-const MARK = 'boilerlift-base';
+export const MARK = 'boilerlift-base';
 
 const BRANCH_PREFIX = 'boilerlift/';
 
