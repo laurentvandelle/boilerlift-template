@@ -1,6 +1,6 @@
 // The glue between the n8n Workflow SDK (`@n8n/workflow-sdk`) and boilerlift, for the workflow files.
 // sdkWorkflow() turns an SDK workflow builder into the default export of a workflow file: the SDK writes the n8n JSON
-// (node ids, connections, and the positions of its auto layout), the pin-data file and the settings are added here, and
+// (node ids, connections, and the positions of its auto layout), the notes file, the pin-data file and the settings are added here, and
 // boilerlift's defineWorkflow types the result for `lift deploy`. credential() is boilerlift's, typed for an SDK node.
 // code() is boilerlift's too, wrapped here so the project has one place to adapt it.
 import type { NodeConfig, WorkflowBuilder } from '@n8n/workflow-sdk';
@@ -14,6 +14,9 @@ import {
   type WorkflowConnections,
   type WorkflowNode,
 } from 'boilerlift';
+import { drawNotes, STICKY_NOTE, type WorkflowNotes } from './workflow-notes.ts';
+
+export type { WorkflowNotes } from './workflow-notes.ts';
 
 /** The types of a Code node function: its context in each run mode, its items, and the parameters `code()` returns. */
 export type {
@@ -49,8 +52,10 @@ export function credential<const Key extends CredentialKey>(key: Key): SdkCreden
   return boilerliftCredential(key) as unknown as SdkCredentials;
 }
 
-/** What a workflow file adds to the SDK workflow: its pin-data file and its settings. */
+/** What a workflow file adds to the SDK workflow: its notes file, its pin-data file and its settings. */
 export interface SdkWorkflowOptions {
+  /** The default export of `<name>.notes.ts`: the overview note and the sections, drawn as sticky notes. Every workflow has one. */
+  notes?: WorkflowNotes;
   /**
    * The default export of `<name>.pin-data.ts`: node name → pinned items. Left out, the workflow has no `pinData` key,
    * so deploy keeps the pins set by hand in n8n; `{}` clears them.
@@ -61,20 +66,26 @@ export interface SdkWorkflowOptions {
 }
 
 /**
- * The workflow `builder` describes, as `lift deploy` reads it: `builder.toJSON({ tidyUp: true })`, with `pinData` and
- * `settings` set from `options`.
+ * The workflow `builder` describes, as `lift deploy` reads it: `builder.toJSON({ tidyUp: true })`, with the notes
+ * of `options` drawn around its nodes, and `pinData` and `settings` set from `options`. Throws when the notes do not fit
+ * the workflow, and on a sticky note written in the workflow file.
  */
 export function sdkWorkflow(builder: WorkflowBuilder, options: SdkWorkflowOptions = {}): Workflow {
   const json = builder.toJSON({ tidyUp: true });
+  const handMade = json.nodes.filter(({ type }) => type === STICKY_NOTE).map(({ name }) => `"${name}"`);
+  if (handMade.length > 0) {
+    throw new Error(`"${json.name}" holds sticky notes of its own (${handMade.join(', ')}): move their text to the notes file, <name>.notes.ts, and drop them`);
+  }
   // The SDK names every node (from its type when config.name is empty) and may leave parameters out.
   const nodes = json.nodes.map(({ name, parameters, ...rest }): WorkflowNode => ({
     ...rest,
     name: name ?? rest.id,
     parameters: parameters ?? {},
   }));
+  const notes = options.notes === undefined ? [] : drawNotes(json, options.notes);
   return defineWorkflow({
     ...json,
-    nodes,
+    nodes: [...nodes, ...notes],
     // The SDK's IConnection is boilerlift's WorkflowConnection ({ node, type, index }) without its index signature.
     connections: json.connections as WorkflowConnections,
     ...(options.pinData === undefined ? {} : { pinData: options.pinData }),

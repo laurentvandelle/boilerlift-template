@@ -1,4 +1,4 @@
-import { node, trigger, workflow, type WorkflowBuilder } from '@n8n/workflow-sdk';
+import { node, sticky, trigger, workflow, type WorkflowBuilder } from '@n8n/workflow-sdk';
 import { code as boilerliftCode, credential as boilerliftCredential } from 'boilerlift';
 import { describe, expect, test } from 'vitest';
 import { type AllItemsContext, code, credential, type EachItemContext, type Item, sdkWorkflow } from './workflow.ts';
@@ -113,4 +113,11 @@ describe('sdkWorkflow', () => {
     expect(result.nodes.find((n) => n.name === 'Send')?.credentials).toEqual(boilerliftCredential('gmail-sales'));
   });
 
+  test('should refuse the workflow when it holds a sticky note of its own', () => {
+    const builder = aWorkflow().add(sticky('Hello', { name: 'My note' }));
+
+    const act = () => sdkWorkflow(builder);
+
+    expect(act).toThrow('"My note"');
+  });
 });
