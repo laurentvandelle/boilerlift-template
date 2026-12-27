@@ -1,10 +1,11 @@
 // A contact form that qualifies its leads: it checks that the domain of the email can receive mail, reads the budget,
 // and shows one ending per route (sales, nurture, spam). Its stable name is the file name: `lead-intake`.
 // Built with the n8n Workflow SDK: node() and trigger() describe the nodes, .add(), .to() and .onCase() connect them,
-// and sdkWorkflow() adds the pin data and settings. The SDK sets the node ids and lays the nodes out.
+// and sdkWorkflow() adds the notes, the pin data and the settings. The SDK sets the node ids and lays the nodes out.
 import { node, switchCase, trigger, workflow } from '@n8n/workflow-sdk';
 import { code, sdkWorkflow } from '#common/workflow';
 import { qualifyLead } from './lead-intake.code.ts';
+import notes from './lead-intake.notes.ts';
 import pinData from './lead-intake.pin-data.ts';
 
 const contactForm = trigger({
@@ -106,6 +107,8 @@ export default sdkWorkflow(
     .onCase(1, nurtureEnding)
     .onCase(2, spamEnding),
   {
+    // The overview note and the numbered sections shown in n8n, from lead-intake.notes.ts.
+    notes,
     // The form's pinned submission, from lead-intake.pin-data.ts: the n8n editor runs the workflow on it.
     pinData,
     settings: { executionOrder: 'v1' },

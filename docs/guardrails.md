@@ -30,6 +30,8 @@ These rules live in an `AGENTS.md` only: no lint or test fails when they are bro
 - A workflow file sets no node `id` and no `position` (`src/workflows/AGENTS.md`).
 - A workflow test file covers every scenario `src/workflows/AGENTS.md` lists, or says why one is left out. `npm run verify` only fails when the file is missing or holds no test.
 
+- A notes file says what its workflow does today, in plain words (`src/workflows/AGENTS.md`). `sdkWorkflow()` checks the lengths, the node names and the boxes, not the meaning.
+
 ## Mechanisms teams use later
 
 When a team decides to encode a rule, typical tools are `dependency-cruiser` or `eslint-plugin-boundaries` for layer borders, `no-restricted-imports` for forbidden imports, `tsc --strict` for types, and a dedicated lint rule for mechanical naming. Install and configuration belong to that change, not to these instruction files.

@@ -11,6 +11,7 @@ Rules:
 - **The template is strict.** `boilerlift-ship` builds from it: keep the headings, their names and their order. Drop a section that would be empty, but never **Diagram**, **Goal** or **Nodes**.
 - **Short.** One decision per bullet, concrete enough to check on the deployed workflow. The whole summary fits on one screen.
 - **The diagram is the nodes.** One mermaid box per node of **Nodes**, with the same name, and one arrow per connection. Label an arrow when the node branches (`true`, `false`, `error`). Quote a label that holds punctuation: `A["Every day at 8:00"]`.
+- **The sections are the subgraphs.** Group the boxes in one mermaid `subgraph` per section, titled with its number and its title: they become the boxes shown in n8n around the nodes, so the user approves them here. A section is a step a non-technical person would name. `src/workflows/AGENTS.md` (Shape) says how long a title can be and which nodes must share a section: follow it, or the workflow is refused later.
 - **No secret.** Name each credential by its key, never by its value.
 - **Exact text stays exact.** Copy a message, a subject line or a field name the user gave verbatim, in its language.
 
@@ -21,7 +22,13 @@ Rules:
 
 ```mermaid
 flowchart LR
-  A["<trigger node>"] --> B["<node>"] --> C["<node>"]
+  subgraph S1["1. <section title>"]
+    A["<trigger node>"]
+  end
+  subgraph S2["2. <section title>"]
+    B["<node>"] --> C["<node>"]
+  end
+  A --> B
 ```
 
 ## Decisions
@@ -59,7 +66,13 @@ For "Every morning, post yesterday's new Stripe customers in Slack":
 
 ```mermaid
 flowchart LR
-  A["Every day at 8:00"] --> B["List customers"] --> C["Build message"] --> D["Post to Slack"]
+  subgraph S1["1. Find the new customers"]
+    A["Every day at 8:00"] --> B["List customers"]
+  end
+  subgraph S2["2. Tell the sales team"]
+    C["Build message"] --> D["Post to Slack"]
+  end
+  B --> C
 ```
 
 ## Decisions

@@ -45,6 +45,16 @@ One workflow kept in the project, as `src/workflows/<name>/<name>.workflow.ts`: 
 **Code file**:
 The `<name>.code.ts` next to a workflow file: one named function per Code node of that workflow, tested in `<name>.code.test.ts`.
 
+**Notes file**:
+The `<name>.notes.ts` next to a workflow file: the overview note and the sections of that workflow, passed to `sdkWorkflow()` as its `notes`. Every workflow has one.
+
+**Section**:
+A named group of nodes of a workflow, drawn in n8n as one note around them. Every node belongs to exactly one.
+_Avoid_: block.
+
+**Overview note**:
+The note that presents the whole workflow: its goal, what starts it and what it produces. "Sticky note" stays n8n's word for the node that draws a note.
+
 **Pin data file**:
 The `<name>.pin-data.ts` next to a workflow file: a default export of node name → pinned items, imported by the workflow file as its `pinData`. Optional: without it, deploy keeps the pins set by hand in n8n.
 

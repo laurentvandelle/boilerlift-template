@@ -94,7 +94,7 @@ Then write the change as a decision summary in the `boilerlift-plan` template (r
 
 - **Goal**: `Fix <stableName>: <cause in one sentence>.`
 - **Scope**: the template's bullets, read from the workflow file and the execution. The `Workflow` bullet gives the file at `path`, and adds the failed execution's link, `<prod url>/workflow/<id>/executions/<execId>`.
-- **Diagram** and **Nodes**: the trigger, the failing node, the nodes between them and the changed ones, each changed one marked `(changed)`, with the change it gets.
+- **Diagram** and **Nodes**: the trigger, the failing node, the nodes between them and the changed ones, each changed one marked `(changed)`, with the change it gets. The sections are those of the notes file `<name>.notes.ts`, with their numbers there; propose them when the workflow has none.
 - **Edge cases & rules**: the failed case first (`<input that failed> → <what happens now>`), then the rules the change keeps.
 - **Open assumptions**: anything the execution data did not prove, and the other workflows the deploy carries.
 
@@ -116,7 +116,7 @@ Fix lead-enrich: `enrichLead` in `src/workflows/lead-enrich/lead-enrich.code.ts`
 Follow `.agents/skills/boilerlift-ship/SKILL.md` for this summary, from **Open the workspace** to **End the work**, with these additions:
 
 - **Open the workspace**: its name is the `<stableName>` of the Failed workflow.
-- **Write the files**: add a workflow test that reproduces the failure to the workflow test file `<name>.workflow.test.ts`, and update the smoke file. Create either file when the workflow has none, the workflow test file with all its scenarios. When the change is in a Code node function, also add a test of the failed case to the code test file `<name>.code.test.ts`. Rewrite the input that failed with fake data. A service that failed is a `failures` entry of the workflow test. **Check** runs these tests without asking.
+- **Write the files**: add a workflow test that reproduces the failure to the workflow test file `<name>.workflow.test.ts`, and update the smoke file. Create either file when the workflow has none, the workflow test file with all its scenarios. When the change is in a Code node function, also add a test of the failed case to the code test file `<name>.code.test.ts`. Rewrite the input that failed with fake data. A service that failed is a `failures` entry of the workflow test. **Check** runs these tests without asking. Keep the notes file `<name>.notes.ts` in step with the nodes this fix changes, as that step says.
 - **Report and final choice**: the first line of the first report says which workflow failed, when, and why, in one plain sentence. Every report, a correction's included, also says how to replay the case that failed: open the failed execution, `<prod url>/workflow/<id>/executions/<execId>`, click **Debug in editor**, which loads its data in the draft, then **Execute workflow**. Say what replaying does for real, when a node sends or writes something.
 
 ## 7. Next Failed workflow

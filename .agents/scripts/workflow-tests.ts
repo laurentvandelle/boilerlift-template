@@ -20,21 +20,25 @@ const COMMENT = /\/\*[\s\S]*?\*\/|\/\/.*/g;
 
 /** One line per workflow whose workflow test file is missing or holds no test, by path from the project root. */
 export function untestedWorkflows(root: string): string[] {
+  return workflowFiles(root).flatMap((workflow) => {
+    const path = workflow.replace(/\.ts$/, '.test.ts');
+    if (!existsSync(join(root, path))) {
+      return [`${path} is missing`];
+    }
+    return TEST_CALL.test(readFileSync(join(root, path), 'utf8').replace(COMMENT, '')) ? [] : [`${path} holds no test`];
+  });
+}
+
+/** Every workflow file, by path from the project root. */
+export function workflowFiles(root: string): string[] {
   const folder = join(root, WORKFLOWS);
   if (!existsSync(folder)) {
     return [];
   }
   return readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(WORKFLOW_FILE))
-    .map((entry) => join(entry.parentPath, `${entry.name.slice(0, -WORKFLOW_FILE.length)}.workflow.test.ts`))
-    .sort()
-    .flatMap((file) => {
-      const path = relative(root, file).replaceAll('\\', '/');
-      if (!existsSync(file)) {
-        return [`${path} is missing`];
-      }
-      return TEST_CALL.test(readFileSync(file, 'utf8').replace(COMMENT, '')) ? [] : [`${path} holds no test`];
-    });
+    .map((entry) => relative(root, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
+    .sort();
 }
 
 /**

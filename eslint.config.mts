@@ -113,14 +113,15 @@ export default tseslint.config(
     },
   },
   {
-    // A pin-data file holds data only: the items pinned in n8n, written out in full. It imports no value either.
-    files: ['src/workflows/**/*.pin-data.ts'],
+    // A pin-data file (the items pinned in n8n) and a notes file (the overview note and the sections) hold data only,
+    // written out in full. They import no value either.
+    files: ['src/workflows/**/*.pin-data.ts', 'src/workflows/**/*.notes.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
         {
           selector: "ImportDeclaration[importKind!='type']",
-          message: 'A pin-data file holds data only: it imports nothing (import type is fine).',
+          message: 'This file holds data only: it imports nothing (import type is fine).',
         },
       ],
     },
