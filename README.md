@@ -27,16 +27,17 @@ The skills live in `.agents/skills/` and work in Claude Code, Codex, GitHub Copi
 
 ## Tests
 
-- `npm run verify` lints, type-checks and runs the tests that need no n8n.
-- `npm run test:workflows` runs the workflow tests (`<name>.workflow.test.ts`) on your n8n instance, with the URL and API key of `.env`. Every node without a mock runs for real. See [Test a workflow from your own tests](https://github.com/laurentvandelle/boilerlift/blob/main/docs/temporary-workflow-tests.md) and the example, `src/workflows/lead-intake/lead-intake.workflow.test.ts`.
+- `npm run verify` lints, type-checks and runs the tests that need no n8n. It fails for a workflow without a workflow test.
+- `npm run verify:all` runs `npm run verify`, then the workflow tests your git changes affect.
+- `npm run test:workflows` runs the workflow tests (`<name>.workflow.test.ts`) on your n8n instance, with the URL and API key of `.env`. Every workflow has some, and nothing leaves n8n: a node that may reach an outside service without a mock is refused. See [Test a workflow from your own tests](https://github.com/laurentvandelle/boilerlift/blob/main/docs/temporary-workflow-tests.md) and the example, `src/workflows/lead-intake/lead-intake.workflow.test.ts`.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `boilerlift.config.ts` | The targets: each n8n instance, its API key, and its workflows folder |
-| `src/workflows/` | One folder per workflow: `<name>.workflow.ts`, built with the [n8n Workflow SDK](https://www.npmjs.com/package/@n8n/workflow-sdk), whose file name is its stable name, `<name>.code.ts`, the tested functions of its Code nodes, `<name>.workflow.smoke.ts`, its smoke test, and optionally `<name>.workflow.test.ts`, its workflow tests |
-| `src/common/` | The files the workflows share, such as `code()`, which turns a function into a Code node, and `sdkWorkflow()`, which turns an SDK workflow into a workflow file's export |
+| `src/workflows/` | One folder per workflow: `<name>.workflow.ts`, built with the [n8n Workflow SDK](https://www.npmjs.com/package/@n8n/workflow-sdk), whose file name is its stable name, `<name>.code.ts`, the tested functions of its Code nodes, `<name>.workflow.smoke.ts`, its smoke test, and `<name>.workflow.test.ts`, its workflow tests |
+| `src/common/` | The files the workflows share, such as `code()`, which turns a function into a Code node, and `sdkWorkflow()`, which turns an SDK workflow into a workflow file's export, and `runWorkflowTest()`, which runs a workflow test |
 | `.env.example` | The variables to copy into `.env`. Never commit `.env` |
 | `.agents/` | The skills, see [Skills](#skills), and the guard hook that asks before each Guarded command and blocks reading `.env` |
 | `AGENTS.md` | Instructions for AI agents working in this project (`CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` point to it) |

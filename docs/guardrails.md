@@ -28,6 +28,7 @@ These rules live in an `AGENTS.md` only: no lint or test fails when they are bro
 
 - A workflow file builds its nodes with the SDK's `node()` / `trigger()` and its connections with `.add()` / `.to()` (`src/workflows/AGENTS.md`). `npm run lint` rejects importing `defineWorkflow` or boilerlift's `credential` or `code` in a workflow file, and the SDK's `runOnceForAllItems` / `runOnceForEachItem`, but not a workflow JSON written by hand and passed to `workflow.fromJSON()`.
 - A workflow file sets no node `id` and no `position` (`src/workflows/AGENTS.md`).
+- A workflow test file covers every scenario `src/workflows/AGENTS.md` lists, or says why one is left out. `npm run verify` only fails when the file is missing or holds no test.
 
 ## Mechanisms teams use later
 

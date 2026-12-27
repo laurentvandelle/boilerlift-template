@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:workflows": "vitest run --config vitest.workflows.config.ts",
     "verify": "npm run lint && npm run typecheck && npm test",
+    "verify:all": "npm run verify && node --disable-warning=ExperimentalWarning .agents/scripts/workflow-tests.ts",
     "ping": "lift ping",
     "check": "lift deploy --dry-run",
     "deploy": "lift deploy",

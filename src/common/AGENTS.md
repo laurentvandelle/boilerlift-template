@@ -2,7 +2,7 @@
 
 ## Shape
 
-- The files every workflow shares, reached through `#common/<name>`. `workflow.ts` holds `sdkWorkflow()`, which turns an n8n Workflow SDK builder into the default export of a workflow file (`builder.toJSON({ tidyUp: true })` plus its pin data and settings, through boilerlift's `defineWorkflow`); `credential()`, boilerlift's credential marker typed for an SDK node config; and `code()`, which turns a code file function into a Code node's parameters through boilerlift's `code()`, with the types of the Code node context.
+- The files every workflow shares, reached through `#common/<name>`. `workflow.ts` holds `sdkWorkflow()`, which turns an n8n Workflow SDK builder into the default export of a workflow file (`builder.toJSON({ tidyUp: true })` plus its pin data and settings, through boilerlift's `defineWorkflow`); `credential()`, boilerlift's credential marker typed for an SDK node config; and `code()`, which turns a code file function into a Code node's parameters through boilerlift's `code()`, with the types of the Code node context. `workflow-test.ts` holds `runWorkflowTest()`, which every workflow test file runs its workflow with.
 - Each file has its test next to it, `<name>.test.ts`, run by `npm test`. Read `docs/testing.md` first.
 - A file here imports no workflow folder.
 
