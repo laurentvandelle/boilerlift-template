@@ -81,6 +81,25 @@ export default tseslint.config(
     },
   },
   {
+    // runWorkflowTest() refuses a run that may reach outside n8n: no test of a workflow goes around it.
+    files: ['src/workflows/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          ...noParentRelative,
+          paths: [
+            {
+              name: 'boilerlift/testing',
+              importNames: ['runTemporaryWorkflow'],
+              message: 'Run a workflow test with runWorkflowTest() of #common/workflow-test: it refuses a node that may reach outside n8n without a mock.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // A Code node function runs inside n8n, from its source text: its code file imports no value, not even src/common.
     files: ['src/workflows/**/*.code.ts'],
     rules: {

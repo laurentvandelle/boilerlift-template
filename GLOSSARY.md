@@ -52,10 +52,10 @@ The `<name>.pin-data.ts` next to a workflow file: a default export of node name 
 The `<name>.workflow.smoke.ts` next to a workflow file: the smoke test of that workflow, `defineSmoke({ trigger, input, mocks, expected })` from `boilerlift`. `lift smoke`, and `lift publish` before it publishes, run it on a smoke temp workflow built from the local file and check the output of the nodes it names. Every workflow has one.
 
 **Workflow test file**:
-The `<name>.workflow.test.ts` next to a workflow file: its temporary workflow tests, for the cases the smoke test misses. Optional.
+The `<name>.workflow.test.ts` next to a workflow file: its temporary workflow tests, covering success, failure, branches and bad input. Every workflow has one.
 
 **Temporary workflow test** (workflow test):
-A test that runs a workflow on n8n with `runTemporaryWorkflow` from `boilerlift/testing`, as a temporary workflow built from the local file and removed after the run, then checks the data of the run itself.
+A test that runs a workflow on n8n with `runWorkflowTest` from `#common/workflow-test`, as a temporary workflow built from the local file and removed after the run, with every external service mocked, then checks the data of the run itself.
 _Avoid_: smoke test, which Boilerlift checks itself.
 
 **Mock**:
@@ -94,5 +94,5 @@ A managed workflow whose latest execution on the prod target ended in error, wha
 _Avoid_: broken workflow, erroring workflow.
 
 **Guarded command**:
-A command the agent runs only after the user's yes in the chat: `lift publish`, `lift smoke`, a run of the workflow tests (`npm run test:workflows`), a real `lift clean` or `lift reset` (without `--dry-run`), a `lift deploy` that isn't `-t prod`, a real `lift deploy` with `--skip-node-check`, an n8n API write (`lift api` with a method other than `GET`), or a `lift api` call that names a target other than prod. Where the agent runs the guard hook of `.agents/hooks/` with an ask (Claude Code, GitHub Copilot), it asks the user to approve it once more.
+A command the agent runs only after the user's yes in the chat: `lift publish`, `lift smoke`, a direct Vitest run of the workflow tests (outside `npm run test:workflows` and `npm run verify:all`), a real `lift clean` or `lift reset` (without `--dry-run`), a `lift deploy` that isn't `-t prod`, a real `lift deploy` with `--skip-node-check`, an n8n API write (`lift api` with a method other than `GET`), or a `lift api` call that names a target other than prod. Where the agent runs the guard hook of `.agents/hooks/` with an ask (Claude Code, GitHub Copilot), it asks the user to approve it once more.
 _Avoid_: dangerous command, protected action.

@@ -9,21 +9,22 @@ This project holds n8n workflows as typed files and delivers them to n8n instanc
 ## Project
 
 - `boilerlift.config.ts`: the targets. Each one has an n8n `url`, an `apiKey` read from the environment, and a `workflows` folder. The variables of `./.env` are loaded first.
-- `src/workflows/`: one folder per workflow, `src/workflows/<name>/`. It holds the workflow file `<name>.workflow.ts` (built with the n8n Workflow SDK, `@n8n/workflow-sdk`, and default-exported through `sdkWorkflow()`), the code file `<name>.code.ts` (the tested functions of its Code nodes), their tests, the smoke file `<name>.workflow.smoke.ts` (the smoke test `lift smoke` and `lift publish` run on n8n), and optionally the workflow test file `<name>.workflow.test.ts` (more cases, run on n8n by `npm run test:workflows`) and the pin-data file `<name>.pin-data.ts` (the items pinned in n8n). The file name is the workflow's stable name: 1 to 64 lowercase letters, digits or dashes.
-- `src/common/`: the files the workflows share, reached through `#common/<name>`, starting with `#common/workflow`: `code()`, which turns a code file function into a Code node, `sdkWorkflow()`, which turns an SDK workflow into a workflow file's default export, and `credential()`, which picks an n8n credential.
+- `src/workflows/`: one folder per workflow, `src/workflows/<name>/`. It holds the workflow file `<name>.workflow.ts` (built with the n8n Workflow SDK, `@n8n/workflow-sdk`, and default-exported through `sdkWorkflow()`), the code file `<name>.code.ts` (the tested functions of its Code nodes), their tests, the smoke file `<name>.workflow.smoke.ts` (the smoke test `lift smoke` and `lift publish` run on n8n), the workflow test file `<name>.workflow.test.ts` (its main scenarios, run on n8n with every external service mocked), and optionally the pin-data file `<name>.pin-data.ts` (the items pinned in n8n). The file name is the workflow's stable name: 1 to 64 lowercase letters, digits or dashes.
+- `src/common/`: the files the workflows share, reached through `#common/<name>`, starting with `#common/workflow`: `code()`, which turns a code file function into a Code node, `sdkWorkflow()`, which turns an SDK workflow into a workflow file's default export, and `credential()`, which picks an n8n credential; and `#common/workflow-test`: `runWorkflowTest()`, which every workflow test runs its workflow with.
 - `boilerlift.lock.json`: written by `lift deploy`, it links each stable name to its n8n id. It is committed with the project: without it, a clone would create copies of the workflows. Never edit it by hand, with two exceptions: a merge conflict in it, resolved by keeping the entries of both sides, and a Migration (step 10 of the [Get-started guide](https://github.com/laurentvandelle/boilerlift/blob/main/docs/get-started.md)), which adds the entries of the existing n8n workflows it brings in, `"<name>": { "n8nId": "<id>" }`, under the instance of the target.
-- `.agents/`: the skills in `.agents/skills/` (see Skills), the only copy a person edits; `.agents/scripts/sync-skills.ts`, which writes the copy Claude Code reads in `.claude/skills/`; `.agents/scripts/workspace.ts`, which opens and closes the temporary workspace of `boilerlift-ship`, `boilerlift-debug` and `boilerlift-upgrade`; `.agents/scripts/upgrade.ts`, which compares the project with a newer template for `boilerlift-upgrade`; and the guard hook in `.agents/hooks/` (see Guarded commands), with one adapter per coding agent, wired by `.claude/settings.json`, `.codex/hooks.json`, `.gemini/settings.json` and `.github/hooks/guard.json`.
+- `.agents/`: the skills in `.agents/skills/` (see Skills), the only copy a person edits; `.agents/scripts/sync-skills.ts`, which writes the copy Claude Code reads in `.claude/skills/`; `.agents/scripts/workspace.ts`, which opens and closes the temporary workspace of `boilerlift-ship`, `boilerlift-debug` and `boilerlift-upgrade`; `.agents/scripts/upgrade.ts`, which compares the project with a newer template for `boilerlift-upgrade`; `.agents/scripts/workflow-tests.ts`, which finds the workflows without a workflow test and runs the ones a change affects; and the guard hook in `.agents/hooks/` (see Guarded commands), with one adapter per coding agent, wired by `.claude/settings.json`, `.codex/hooks.json`, `.gemini/settings.json` and `.github/hooks/guard.json`.
 - No secret is ever shown or written. Never show an API key, a token or a password in the chat, never write one in a file, and never read or print `.env`: it holds the URL and the API key and is never committed. Commands use it through `.env`. `.env.example` lists the variables, with empty values: read it for their names.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `npm run verify` | Lint (imports and boundaries), type-check, then the tests of `src/` and `.agents/`, which fail while a skill copy is stale |
+| `npm run verify` | Lint (imports and boundaries), type-check, then the tests of `src/` and `.agents/`, which fail while a skill copy is stale or a workflow has no workflow test. It needs no n8n |
+| `npm run verify:all` | `npm run verify`, then on n8n the workflow tests the git changes affect: the uncommitted ones and, in a skill's workspace, the commits since its base branch. None affected: it passes at once |
 | `npm run lint` | ESLint only |
 | `npm run typecheck` | `tsc --noEmit` only |
 | `npm test` | Vitest only, without the workflow tests: it needs no n8n |
-| `npm run test:workflows -- workflows/<name>/` | Runs the workflow tests of one workflow on n8n, or all of them without a path. Vitest matches any path that holds the text: keep both slashes, so `order` does not also run `order-sync`. A Guarded command |
+| `npm run test:workflows -- workflows/<name>/` | Runs the workflow tests of one workflow on n8n, or all of them without a path. Vitest matches any path that holds the text: keep both slashes, so `order` does not also run `order-sync`. Run it without asking: `runWorkflowTest()` refuses a node that may reach outside n8n without a mock |
 | `npm run skills:sync` | Rewrites the skill copies of `.claude/skills/` from `.agents/skills/`: run it after editing a skill |
 
 Run every `lift` command with `--json`: the result is one JSON object on stdout. Read its `exitCode` first, then the rest. Name the target with `-t prod` (or `--target prod`).
@@ -52,7 +53,7 @@ A Guarded command changes what runs on n8n, or reaches an instance other than pr
 | `npx lift smoke -t prod --json --yes` (any `lift smoke`) | Creates, publishes and runs a smoke temp workflow on n8n: every node without a mock runs for real |
 | `npx lift clean -t prod --json --yes` (any `lift clean` without `--dry-run`) | Archives, or with `--delete` deletes, the workflows removed from the project |
 | `npx lift reset -t prod --json --yes` (any `lift reset` without `--dry-run`) | Archives, or with `--delete` deletes, every workflow deployed on the target |
-| `npm run test:workflows`, or Vitest on a `*.workflow.test.ts` file or with a config other than `vitest.config.ts` | Creates, publishes and runs temporary workflows on n8n: every node without a mock runs for real |
+| Vitest on a `*.workflow.test.ts` file or with a config other than `vitest.config.ts`, outside `npm run test:workflows` and `npm run verify:all`; or `npm run test:workflows` with another config or root | May run other tests on n8n than the workflow tests of the project |
 | `npx lift deploy -t prod --skip-node-check --json` (any `lift deploy --skip-node-check` without `--dry-run`) | Delivers workflows without checking that n8n has their nodes |
 | `lift deploy` without an explicit `-t prod`: no target, another target, or `--all` | Writes drafts to an instance other than prod |
 | `npx lift api` with a method other than `GET` | Writes to n8n |
@@ -122,7 +123,7 @@ Edit a skill in `.agents/skills/` only, then run `npm run skills:sync`: never ed
 
 ## Definition of done
 
-Run `npm run verify`, then `npx lift deploy -t prod --dry-run --json`, before handing work back.
+Run `npm run verify:all`, then `npx lift deploy -t prod --dry-run --json`, before handing work back.
 Never hand back a failure: fix it, then run the command again.
 
 ## Maintenance

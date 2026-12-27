@@ -48,8 +48,13 @@ const LIFT_SCRIPTS: Readonly<Record<string, string[]>> = {
 /** The npm scripts of package.json that run Vitest, so `npm test -- <args>` is checked as `vitest run <args>`. */
 const VITEST_SCRIPTS: Readonly<Record<string, string[]>> = {
   test: ['run'],
-  'test:workflows': ['run', '--config', 'vitest.workflows.config.ts'],
 };
+
+/**
+ * The npm script of package.json that runs the workflow tests with their own config. Free: a workflow test goes through
+ * runWorkflowTest (src/common/workflow-test.ts), which refuses a node that may reach outside n8n without a mock.
+ */
+const WORKFLOW_TESTS_SCRIPT = 'test:workflows';
 
 /** The Vitest config that leaves the workflow tests out. Vitest reads it by default, from the project root. */
 const OFFLINE_VITEST_CONFIG = 'vitest.config.ts';
@@ -105,6 +110,10 @@ function checkSegment(words: string[]): SegmentCheck {
   const lift = toolArgs(['lift', 'boilerlift'], LIFT_SCRIPTS, name, rest);
   if (lift) {
     return checkLift(lift);
+  }
+  const script = npmScript(name, rest);
+  if (script?.name === WORKFLOW_TESTS_SCRIPT) {
+    return checkWorkflowTests(script.args);
   }
   const vitest = toolArgs(['vitest'], VITEST_SCRIPTS, name, rest);
   return vitest && checkVitest(vitest);
@@ -203,25 +212,40 @@ function checkLift(args: string[]): SegmentCheck {
 }
 
 /**
- * A Vitest run: free with the default config, which leaves the workflow tests out, and Guarded when it may run them: it
- * names a workflow test file, another config, no config, or another root (where Vitest looks for the config).
+ * A Vitest run outside `npm run test:workflows`: free with the default config, which leaves the workflow tests out, and
+ * Guarded when it may run them: it names a workflow test file, another config, no config, or another root.
  */
 function checkVitest(args: string[]): SegmentCheck {
   if (args.includes('-h') || args.includes('--help')) {
     return undefined;
   }
-  const mayRunWorkflows = args.some((word, index) => {
+  const mayRunWorkflows = args.some((word) => word.includes('.workflow.test')) || configsOf(args).some((config) => config !== OFFLINE_VITEST_CONFIG);
+  return mayRunWorkflows
+    ? { decision: 'ask', reason: 'Running workflow tests without their npm script is a Guarded command: they run on n8n. Use npm run test:workflows, or run it only after the user says yes in the chat.' }
+    : undefined;
+}
+
+/** `npm run test:workflows` with `args`: Guarded only when they change the config or the root of the script. */
+function checkWorkflowTests(args: string[]): SegmentCheck {
+  return configsOf(args).length > 0
+    ? { decision: 'ask', reason: 'npm run test:workflows with another config or root is a Guarded command: it may run other tests on n8n. Run it only after the user says yes in the chat.' }
+    : undefined;
+}
+
+/**
+ * The file name of each config the arguments of a Vitest run pick, and `undefined` for no config (`--no-config`) or
+ * another root (`--root`), where Vitest looks for the config.
+ */
+function configsOf(args: string[]): (string | undefined)[] {
+  return args.flatMap((word, index) => {
     if (word === '-c' || word === '--config') {
-      return basename(args[index + 1] ?? '') !== OFFLINE_VITEST_CONFIG;
+      return [basename(args[index + 1] ?? '')];
     }
     if (word.startsWith('-c=') || word.startsWith('--config=')) {
-      return basename(word.slice(word.indexOf('=') + 1)) !== OFFLINE_VITEST_CONFIG;
+      return [basename(word.slice(word.indexOf('=') + 1))];
     }
-    return word === '--no-config' || word === '-r' || /^(-r=|--root(=|$))/.test(word) || word.includes('.workflow.test');
+    return word === '--no-config' || word === '-r' || /^(-r=|--root(=|$))/.test(word) ? [undefined] : [];
   });
-  return mayRunWorkflows
-    ? { decision: 'ask', reason: 'Running workflow tests is a Guarded command: each one runs its workflow for real on n8n, except the nodes with a mock. Run it only after the user says yes in the chat.' }
-    : undefined;
 }
 
 /** The command name, the words after it that are not options, and the target options, before or after it. */

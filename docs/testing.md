@@ -40,7 +40,7 @@ Mocks belong to the last row only: mocking the repository's own code tests the m
 
 ## Tests that run on n8n
 
-`npm test` runs on this machine only. A `*.workflow.test.ts` file runs its workflow on n8n, through `npm run test:workflows`: it keeps the title and the three blocks above, and `src/workflows/AGENTS.md` holds its other rules. Prefer a test of the code file when it can show the same behaviour: it is faster, and nothing runs for real.
+`npm test` runs on this machine only. A `*.workflow.test.ts` file runs its workflow on n8n, through `npm run test:workflows`: it keeps the title and the three blocks above, and `src/workflows/AGENTS.md` holds its other rules. That file lists the scenarios every workflow test file covers; beyond them, prefer a test of the code file when it can show the same behaviour: it is faster.
 
 ## From story to test
 

@@ -74,7 +74,7 @@ Then follow the rounds of `.agents/skills/boilerlift-interviewing/SKILL.md`, on 
 
 - **Customised files**: each `conflict`, `clash` and `orphan` whose two sides cannot simply both be kept. Group the files that raise the same question. When both changes can live together, there is no question: combine them, and list it in the summary.
 - **Breaking changes**: each one that can be handled in several ways, or that changes what a workflow does.
-- **Target names**, when the new `boilerlift.config.ts` renames one, as `dev` became `prod` in 0.4.0, even when the file updates by itself: take the new name (recommended, because the skills and the guard expect `prod`; `credentials/<target>.ts` is renamed with it) or keep the old one. When the new file reads other variables than the old one, name them under **Before**: the user edits `.env`. From step 6 on, match the old and new targets by their `url`.
+- **Target names**, when the new `boilerlift.config.ts` renames one, as `dev` became `prod` in 0.4.0, even when the file updates by itself: take the new name (recommended, because the skills, the guard and the workflow tests expect `prod`; `credentials/<target>.ts` is renamed with it) or keep the old one. When the new file reads other variables than the old one, name them under **Before**: the user edits `.env`. From step 6 on, match the old and new targets by their `url`.
 - **New features** that need a choice or a right on n8n.
 - **What the user must do** before or after, and when.
 
@@ -119,7 +119,8 @@ Then ask: `On fait la mise à jour comme ça ?`, with two answers: `C'est parti`
    - `packageConflicts`: write the agreed values.
 5. Run `npm install` in the workspace. `apply` unlinked the shared `node_modules`, so this installs a separate one and the project keeps working with the old version.
 6. Run `npm run skills:sync`, which writes the Claude Code copies of the skills.
-7. Apply the breaking changes to the user's workflows, oldest version first, following the new `src/workflows/AGENTS.md`. A `.json` workflow becomes `src/workflows/<name>/<name>.workflow.ts` under the same name, as **Migrated Code nodes** of that file says, with its smoke file; the changelog's `defineWorkflow` is refused by the new lint. Leave the workflows no change touches as they are, even without a smoke file, and say in the report which ones lack one.
+7. Apply the breaking changes to the user's workflows, oldest version first, following the new `src/workflows/AGENTS.md`. A `.json` workflow becomes `src/workflows/<name>/<name>.workflow.ts` under the same name, as **Migrated Code nodes** of that file says, with its smoke file; the changelog's `defineWorkflow` is refused by the new lint. Leave the workflow files no change touches as they are, even without a smoke file, and say in the report which ones lack one.
+8. Write the workflow test file `<name>.workflow.test.ts` of each workflow that lacks one, as the new `src/workflows/AGENTS.md` says, and leave the workflow itself unchanged: `npm run verify` fails without it. An existing one that calls `runTemporaryWorkflow` moves to `runWorkflowTest()`, with a mock for each node it refuses. When a scenario shows a bug of the workflow, do not fix it inside the upgrade: test what the workflow does today, and name the bug in the report.
 
 The example workflow of the template (`hello`, `lead-intake`) is never added or removed: the user may have deleted it or built on it. When it is still there, adapt it like any other workflow.
 
@@ -134,7 +135,7 @@ To resume: run `start` with its name, then remove `node_modules` from the worksp
 In the workspace:
 
 1. `git grep -nE --untracked '^(<<<<<<< project|>>>>>>> new template)'` finds nothing.
-2. `npm run verify` passes.
+2. `npm run verify:all` passes, run without asking: it also runs the workflow tests on n8n, and nothing leaves n8n. Then run `npm run test:workflows` when it left out a workflow test this upgrade wrote. In an offline upgrade, or when the project keeps a target name other than `prod`, the workflow tests cannot run: run `npm run verify` instead, and say in the report that they were written and never run.
 3. `npx lift deploy -t <target> --dry-run --json`, for each target. Follow the exit codes of the new `AGENTS.md`; for a missing credential or node, follow **Check** of `boilerlift-ship`.
 4. `npx lift diff -t <target> --json`, for each target, compared with step 1. A workflow that differs now and did not before was changed by the upgrade: explain each change by a breaking change, or fix it. One that already differed was changed in the n8n editor: updating its draft would overwrite that, so name it in the report.
 

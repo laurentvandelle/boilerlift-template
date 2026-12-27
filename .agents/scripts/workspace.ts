@@ -229,7 +229,7 @@ function runGit(cwd: string, args: string[], timeout?: number): string {
 }
 
 /** The output of a git command, or `undefined` when it fails. */
-function read(cwd: string, ...args: string[]): string | undefined {
+export function read(cwd: string, ...args: string[]): string | undefined {
   try {
     return runGit(cwd, args);
   } catch {
@@ -255,7 +255,7 @@ function projectFolder(cwd: string): string {
   return root;
 }
 
-function currentBranch(root: string): string | undefined {
+export function currentBranch(root: string): string | undefined {
   return read(root, 'symbolic-ref', '--quiet', '--short', 'HEAD')?.trimEnd();
 }
 

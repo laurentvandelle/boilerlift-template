@@ -141,12 +141,34 @@ describe('guard on lift', () => {
 });
 
 describe('guard on workflow tests', () => {
-  test('should ask when the npm script runs them', () => {
-    const inputs = ['npm run test:workflows', 'npm run test:workflows -- lead-intake', 'npm run verify && npm run test:workflows', 'pnpm run test:workflows', 'yarn test:workflows'];
+  test('should let them run when the command is their npm script', () => {
+    const inputs = [
+      'npm run test:workflows',
+      'npm run test:workflows -- workflows/lead-intake/',
+      'npm run test:workflows -- src/workflows/lead-intake/lead-intake.workflow.test.ts',
+      'npm run verify && npm run test:workflows',
+      'pnpm run test:workflows',
+      'yarn test:workflows',
+      'npm run verify:all',
+    ];
 
     const results = inputs.map((command) => decision(bash(command)));
 
-    expect(results).toEqual(['ask', 'ask', 'ask', 'ask', 'ask']);
+    expect(results).toEqual(inputs.map(() => undefined));
+  });
+
+  test('should ask when their npm script is given another config or root', () => {
+    const inputs = [
+      'npm run test:workflows -- --config other.config.ts',
+      'npm run test:workflows -- --config=vitest.config.ts',
+      'npm run test:workflows -- -c other.config.ts',
+      'npm run test:workflows -- --no-config',
+      'yarn test:workflows --root src',
+    ];
+
+    const results = inputs.map((command) => decision(bash(command)));
+
+    expect(results).toEqual(inputs.map(() => 'ask'));
   });
 
   test('should ask when Vitest names their config', () => {

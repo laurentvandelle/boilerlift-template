@@ -35,7 +35,7 @@ Rules that hold for the whole run:
 
 Each prints one JSON object: `ok: true`, or `ok: false` with a `reason`, a `message` and exit 1. Translate the message into plain words for the user, never paste it.
 
-From step 4 to the end of the work, `<workspace>` is the `folder` that `start` gave. Read and write files there only, and run every command there, because `lift` reads its config, credentials and lock file from the current folder: `cd "<workspace>" && npx lift …`, `cd "<workspace>" && npm run verify`. Go back to the project folder (`cd "<project>" && …`) for the script.
+From step 4 to the end of the work, `<workspace>` is the `folder` that `start` gave. Read and write files there only, and run every command there, because `lift` reads its config, credentials and lock file from the current folder: `cd "<workspace>" && npx lift …`, `cd "<workspace>" && npm run verify:all`. Go back to the project folder (`cd "<project>" && …`) for the script.
 
 ## 1. Look at the project
 
@@ -109,7 +109,7 @@ Then ask: `C'est bien ce que tu veux ?`, with two answers:
 - `C'est parti` (recommended): build it and put a draft on n8n, nothing goes live;
 - `J'ai une remarque`: the user says what is missing or wrong, and the interview goes on.
 
-Create nothing until the user answers `C'est parti`. Then run steps 4 to 8, stopping only for the yes a workflow test needs (step 6) and for what only the user can fix.
+Create nothing until the user answers `C'est parti`. Then run steps 4 to 8, stopping only for what only the user can fix.
 
 ## 4. Open the workspace
 
@@ -128,17 +128,17 @@ Write in the workspace. Follow `src/workflows/AGENTS.md`.
 - One folder `src/workflows/<name>/` per workflow, with `<name>.workflow.ts`, an n8n Workflow SDK workflow (`node()`, `trigger()`, `.add()`, `.to()`) default-exported through `sdkWorkflow()` of `#common/workflow`. A changed workflow keeps its file name: the name is its identity on n8n.
 - The JavaScript of each Code node is a named function in the workflow's code file `<name>.code.ts`, spread into the node with `code()`, with its test in `<name>.code.test.ts`. Write the test from the summary's **Edge cases & rules**, one test per rule.
 - Every workflow gets its smoke file `<name>.workflow.smoke.ts`, next to the workflow file, created with it and updated with each change of its output: `defineSmoke({ trigger, input, mocks, expected })` from `boilerlift`, as `src/workflows/AGENTS.md` describes. `input` is the example item of the interview's **Inputs**, `expected` the output of the last node (and of any node whose output the summary names), from the **Expected result**. Give a mock to every node that sends, writes or calls an outside service, so the smoke test stays inside n8n.
-- Write a workflow test file `<name>.workflow.test.ts` when the summary has branches, errors or edge inputs that the smoke test misses and that a test of the code file cannot show: one test per case, as `src/workflows/AGENTS.md` describes. Otherwise write none.
+- Every workflow also gets its workflow test file `<name>.workflow.test.ts`, created with it and updated with each change: the scenarios `src/workflows/AGENTS.md` lists, run with `runWorkflowTest()`, taken from the summary's **Edge cases & rules**. Every node that reaches outside n8n gets a mock or a failure, even when the user asks for a real call: the smoke test is the place for one.
 - A node whose parameters you do not know for sure: do not guess them. Copy them from a workflow already in `src/workflows/`, read them from n8n with `npx lift api GET /workflows/<id> -t prod` (a read, so free), or ask the user to build that one node in the n8n editor and paste its export (⋯ → Download), then carry on: its `type`, `typeVersion` (the SDK's `version`) and `parameters` go into `node()`.
 - `node_modules` is the project folder's own, linked. When the work adds a dependency, run `npm install` in the workspace, and in the project folder too once the work is saved there.
 
 ## 6. Check
 
-In the workspace, run `npm run verify`, then `npx lift deploy -t prod --dry-run --json`. Read the result as `AGENTS.md` says: `exitCode` first, then each failed workflow.
+In the workspace, run `npm run verify:all`, then `npx lift deploy -t prod --dry-run --json`. The first also runs on n8n the workflow tests this work affects: nothing leaves n8n, so run it without asking the user, and never offer to skip it. Read the result of the second as `AGENTS.md` says: `exitCode` first, then each failed workflow.
 
 Fix the files and run both again until both pass. A failure only the user can fix (an unreachable instance, a rejected API key): stop, tell the user what to do in one sentence, using the next step `AGENTS.md` gives for that exit code, and wait.
 
-Exit 8 (a credential is missing on the instance): a stale `credentials/prod.ts` or a credential renamed in n8n is enough to cause it, so sync before asking for anything.
+Exit 8, or a workflow test that stops on a missing credential (a credential is missing on the instance): a stale `credentials/prod.ts` or a credential renamed in n8n is enough to cause it, so sync before asking for anything.
 
 1. Note the `id` that `credentials/prod.ts` gives the missing key, if any, then run `npx lift creds sync -t prod --json`. Its list is the baseline when the interview left none.
 2. The key is no longer in `missing`: run this step's checks again.
@@ -149,7 +149,7 @@ When the missing key belongs to another workflow, tell the user which one, and c
 
 Exit 16 (n8n lacks a node the workflow uses): fix the type or version when it is wrong in the file. Otherwise name each missing node and its package to the user, and wait until they installed it. Never add `--skip-node-check` on your own: only the user can say the node is there, and a deploy with it needs their yes.
 
-When the workflow has a workflow test file, new or not, ask once both pass whether to try it for real on n8n, saying in plain words what will really happen (for example "a real message will go out on Slack", or "nothing leaves n8n"), with two answers: try it (recommended) or skip it. On yes, run `cd "<workspace>" && npm run test:workflows -- workflows/<name>/`. A failed test: fix the workflow or the test, run this step's checks again, then the tests again. That yes covers these reruns, as long as nothing else happens for real. No workflow test file: ask nothing.
+While fixing a failed workflow test, `cd "<workspace>" && npm run test:workflows -- workflows/<name>/` runs the ones of that workflow alone. Fix the workflow when it breaks a rule of the summary, never the test to make it pass.
 
 ## 7. Deploy the draft and save the work
 
